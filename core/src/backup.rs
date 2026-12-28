@@ -59,14 +59,18 @@ pub fn seal(backup: &Backup, pass: &str) -> Result<Vec<u8>, BackupError> {
     Ok([MAGIC.as_slice(), &salt, &nonce, &sealed].concat())
 }
 
-/// Argon2id 64 MiB, 3 iterasi, 1 jalur.
 fn cipher(pass: &str, salt: &[u8]) -> Aes256Gcm {
+    Aes256Gcm::new(&derive_key(pass, salt).into())
+}
+
+/// Argon2id 64 MiB, 3 iterasi, 1 jalur.
+pub(crate) fn derive_key(pass: &str, salt: &[u8]) -> [u8; 32] {
     let params = Params::new(64 * 1024, 3, 1, Some(32)).expect("parameter Argon2 tetap dan sah");
     let mut key = [0u8; 32];
     Argon2::new(Algorithm::Argon2id, Version::V0x13, params)
         .hash_password_into(pass.as_bytes(), salt, &mut key)
         .expect("panjang salt dan kunci tetap dan sah");
-    Aes256Gcm::new(&key.into())
+    key
 }
 
 pub fn open(bytes: &[u8], pass: &str) -> Result<Backup, BackupError> {

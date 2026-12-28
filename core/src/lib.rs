@@ -8,6 +8,7 @@ pub mod model;
 pub mod quota;
 pub mod skills;
 pub mod store;
+pub mod sync;
 
 pub(crate) fn random<const N: usize>() -> [u8; N] {
     let mut bytes = [0u8; N];
