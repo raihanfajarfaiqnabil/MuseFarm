@@ -2,7 +2,7 @@ name: Windows
 
 on:
   push:
-    branches: [main, musefarm-awal]
+    branches: [main]
     tags: ["v*", "android-v*"]
   pull_request:
   workflow_dispatch:
