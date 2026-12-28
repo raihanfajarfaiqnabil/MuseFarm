@@ -219,7 +219,8 @@ async fn gather<E: Engine>(
             if stale {
                 let lock = app.lock(&account.id);
                 // Akun yang sedang dipakai dibaca pada putaran lain.
-                if let Ok(_turn) = lock.try_lock() {
+                let turn = lock.try_lock();
+                if turn.is_ok() {
                     let mut found = app.engine.cookies(&account.id).await.unwrap_or_default();
                     found.sort_by(|a, b| (&a.domain, &a.path, &a.name).cmp(&(&b.domain, &b.path, &b.name)));
                     cache.insert(account.id.clone(), (Instant::now(), found));
