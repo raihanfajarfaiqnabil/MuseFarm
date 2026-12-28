@@ -1,0 +1,73 @@
+.page {
+  padding: 14px max(var(--pad), (100% - 980px) / 2) 56px; color: var(--ink);
+}
+.page header { padding: 24px 0 20px; flex-wrap: wrap; }
+.page header h2 { font-size: clamp(1.6rem, 1.1rem + 1.3vw, 2.2rem); min-width: max-content; }
+.page header:not(:first-child) { margin-top: 24px; }
+.page p, #dialog-body p { color: var(--soft); margin: 5px 0 14px; line-height: 1.65; }
+.page ul { display: grid; gap: 10px; }
+.page ul:empty { display: none; }
+.page li { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 16px 18px; border-radius: 18px; background: var(--surface); }
+.page li > div { flex: 1 1 210px; min-width: 0; overflow-wrap: anywhere; padding-right: 10px; }
+.page li p { margin: 4px 0 0; font-size: .93rem; }
+.page .blank, #groups .blank { justify-content: center; padding: 42px 18px; text-wrap: balance; color: var(--muted); }
+#tasks h3 { margin: 30px 0 12px; font-size: 1.3rem; }
+#tasks li { flex-wrap: nowrap; gap: 16px; }
+.task-time { flex: none; width: 74px; font-size: 1.35rem; font-weight: 800; letter-spacing: -.03em; }
+#tasks li > .avatar { width: 40px; height: 40px; }
+#tasks li > .avatar i { display: none; }
+#tasks li > div { flex: 1; }
+.task-notes { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 28px; }
+.task-notes p { margin: 0; }
+#tasks .blank { text-align: left; padding: 10px 0; }
+.setting { display: grid; grid-template-columns: minmax(170px, 250px) minmax(0, 1fr); gap: 0 34px; padding: 24px; border-radius: 22px; background: var(--surface); }
+.setting + .setting, #local-only { margin-top: 12px; }
+.setting > * { grid-column: 2; justify-self: start; }
+.setting > :is(ul, .check, #theme-picks, #pairing) { justify-self: stretch; }
+.setting > h3 { grid-column: 1; grid-row: 1 / span 8; font-size: 1.15rem; }
+.setting select { width: auto; min-width: 200px; }
+.setting p:last-child { margin-bottom: 0; }
+#theme-picks { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px; }
+#theme-picks button { flex-direction: column; align-items: stretch; gap: 8px; padding: 8px 8px 10px; border-radius: 16px; background: transparent; }
+#theme-picks button[aria-pressed=true] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); color: var(--ink); }
+#theme-picks i { display: block; height: 52px; border-radius: 10px; background: linear-gradient(90deg, var(--a) 24%, var(--b) 0); position: relative; }
+#theme-picks i::after { content: ""; position: absolute; right: 12px; top: 14px; width: 24px; height: 24px; border-radius: 50%; background: var(--c); }
+.setting ul { margin-bottom: 14px; }
+.setting li { background: var(--page); padding: 14px; border-radius: 14px; }
+#vpn-status { color: var(--muted); font-size: .93rem; }
+#pairing { margin-top: 16px; }
+#pairing img { display: block; max-width: 100%; width: 220px; border-radius: 8px; background: white; }
+#pairing strong { display: block; margin: 8px 0; font-size: 28px; letter-spacing: .12em; }
+dialog {
+  width: min(500px, calc(100vw - 28px)); max-height: calc(100dvh - 32px); padding: 24px;
+  border: 0; border-radius: 26px; background: var(--surface); color: var(--ink);
+  box-shadow: 0 24px 80px #060e2433; overscroll-behavior: contain;
+}
+dialog::backdrop { background: #12151170; }
+dialog h2 { margin-bottom: 14px; font-size: 1.35rem; }
+dialog textarea { min-height: 180px; resize: vertical; }
+dialog .row { margin-top: 18px; }
+dialog .end { border-top: 1px solid var(--line); padding-top: 18px; }
+dialog button { white-space: normal; }
+.pick { max-height: 45dvh; overflow-y: auto; }
+#toast {
+  position: fixed; left: 50%; bottom: calc(80px + env(safe-area-inset-bottom)); translate: -50% 6px;
+  width: max-content; max-width: calc(100vw - 32px); padding: 12px 17px;
+  border-radius: 11px; background: var(--ink); color: var(--surface); opacity: 0; pointer-events: none;
+  overflow-wrap: anywhere; transition: opacity .18s, translate .18s var(--ease);
+}
+#toast.show { opacity: 1; translate: -50% 0; }
+@media (min-width: 860px) { #toast { bottom: 24px; } }
+@media (max-width: 650px) {
+  .page { padding-top: 0; }
+  .setting { grid-template-columns: minmax(0, 1fr); padding: 18px; }
+  .setting > * { grid-column: 1; }
+  .setting > h3 { grid-row: auto; margin-bottom: 10px; }
+  #tasks li { gap: 11px; padding: 14px; }
+  .task-time { width: 54px; font-size: 1.12rem; }
+  .page header { gap: 6px; }
+  .page header h2 { flex-basis: 100%; margin-bottom: 8px; }
+  .page header button { padding: 0 9px; font-size: .85rem; }
+  .page li > div { flex-basis: 100%; }
+  dialog { padding: 18px; }
+}

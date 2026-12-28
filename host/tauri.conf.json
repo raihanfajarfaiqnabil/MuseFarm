@@ -1,0 +1,7 @@
+{
+  "productName": "musefarm",
+  "identifier": "io.github.raihanfajarfaiqnabil.musefarm",
+  "build": {},
+  "app": { "windows": [], "security": { "csp": null } },
+  "bundle": { "active": true, "targets": ["nsis"], "icon": ["icons/icon.png", "icons/icon.ico"] }
+}
