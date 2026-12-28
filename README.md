@@ -1,4 +1,4 @@
-<p align="center"><img src=".github/assets/logo.svg" width="68" alt=""></p>
+<p align="center"><img src=".github/assets/logo.png" width="160" alt="Logo MuseFarm"></p>
 <h1 align="center">MuseFarm</h1>
 <p align="center">Kelola banyak akun Muse dari satu papan: pindah akun tanpa login ulang, pantau kuota, dan bagi tugas dalam satu tim.</p>
 
