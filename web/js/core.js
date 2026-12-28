@@ -12,6 +12,8 @@ const ERRORS = {
   skill_tidak_sah: 'Bukan berkas skill yang sah: perlu frontmatter dengan name.',
   kode_salah: 'Kode salah atau kedaluwarsa. Buat kode baru di laptop.',
   kata_sandi_pendek: 'Kata sandi minimal 12 karakter.',
+  cloud_gagal: 'Cloud tidak terjangkau. Periksa internet.',
+  login_cloud_berakhir: 'Login cloud berakhir. Masuk dengan Google lagi.',
   kata_sandi_salah: 'Kata sandi salah atau file rusak.',
   bukan_backup: 'Itu bukan file backup musefarm.',
   hanya_di_laptop: 'Ini hanya bisa dilakukan dari browser di laptop.',

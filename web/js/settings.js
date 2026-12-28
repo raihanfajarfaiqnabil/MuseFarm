@@ -287,6 +287,34 @@ function removeAgent(a) {
 }
 $('add-agent').onclick = () => editAgent(null);
 
+let syncApplied = null;
+async function refreshSync() {
+  if (!state.local || document.body.dataset.screen !== 'siap') return;
+  const sync = await api('GET', '/sync');
+  $('sync-connect').hidden = sync.linked && sync.error !== 'login_cloud_berakhir';
+  $('sync-disconnect').hidden = !sync.linked;
+  $('sync-status').textContent = !sync.linked ? 'Belum tersambung.' : [
+    `Tersambung sebagai ${sync.email}.`,
+    sync.error ? ERRORS[sync.error] ?? sync.error : sync.last_ok_ms ? `Terakhir sinkron ${new Date(sync.last_ok_ms).toLocaleTimeString('id-ID')}.` : 'Menunggu sinkron pertama…',
+  ].join(' ');
+  // Muat ulang daftar setelah ada perubahan dari device lain.
+  if (syncApplied !== null && sync.applied !== syncApplied) {
+    Object.assign(state, await api('GET', '/state'));
+    renderAccounts();
+    renderSkills();
+    renderPrompts();
+  }
+  syncApplied = sync.applied;
+}
+$('sync-disconnect').onclick = () => ask({
+  title: 'Putuskan sinkronisasi?', ok: 'Putuskan', danger: true,
+  body: [h('p', { textContent: 'Data di laptop ini dan di cloud tetap ada, tetapi tidak lagi disamakan.' })],
+  submit: async () => {
+    await api('DELETE', '/sync');
+    await refreshSync();
+  },
+});
+
 function removeDevice(d) {
   ask({
     title: `Cabut akses ${d.name}?`, ok: 'Cabut akses', danger: true,

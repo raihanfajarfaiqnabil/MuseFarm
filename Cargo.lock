@@ -2310,6 +2310,7 @@ dependencies = [
  "base64 0.22.1",
  "futures-util",
  "http-body-util",
+ "muse-cloud",
  "muse-core",
  "open",
  "qrcode",

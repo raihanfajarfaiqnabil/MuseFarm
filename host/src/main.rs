@@ -4,6 +4,7 @@
 mod agents;
 mod api;
 mod assets;
+mod cloud_sync;
 mod dpapi;
 mod engine;
 mod groups;
@@ -97,6 +98,7 @@ fn setup(app: &AppHandle) -> Result<(), Box<dyn Error>> {
     });
     let first_run = !server.has_devices();
     tauri::async_runtime::spawn(api::watch(server.clone()));
+    tauri::async_runtime::spawn(cloud_sync::run(server.clone()));
     tauri::async_runtime::spawn(async move {
         loop {
             if let Ok(host) = tokio::task::spawn_blocking(tailscale_host).await {

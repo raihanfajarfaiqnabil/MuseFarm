@@ -1,6 +1,8 @@
 //! Penghubung sinkronisasi ke Firebase (Auth dan Firestore lewat REST).
 //! Yang dikirim hanya ID acak dan ciphertext dari `muse_core::sync`.
 
+pub mod ledger;
+
 use base64::{engine::general_purpose::STANDARD, Engine as _};
 use muse_core::sync::{merge, new_salt, Key, Record, SyncError, SALT_LEN};
 use reqwest::{RequestBuilder, StatusCode};

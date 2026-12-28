@@ -1,5 +1,5 @@
 use crate::{
-    agents, dpapi,
+    agents, cloud_sync, dpapi,
     engine::{Engine, EngineError},
     groups,
     net::{self, Plan, Route, Routes, WireGuard},
@@ -42,6 +42,7 @@ pub const PORT: u16 = 7878;
 const LOCAL_HOSTS: [&str; 2] = ["localhost:7878", "127.0.0.1:7878"];
 const COOKIE: &str = "mw";
 const CSP: &str = "default-src 'self'; connect-src 'self' https://api.github.com/repos/raihanfajarfaiqnabil/MuseFarm/releases/latest; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
+const SIGN_IN_CSP: &str = "default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com; frame-src https://musefarmapp.firebaseapp.com https://apis.google.com; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'";
 
 type Shared<E> = State<Arc<App<E>>>;
 pub type Outcome<T = Json<Value>> = Result<T, Failure>;
@@ -107,6 +108,7 @@ impl From<BackupError> for Failure {
 
 pub struct App<E> {
     pub engine: E,
+    pub sync: cloud_sync::Syncer,
     data: Mutex<Data>,
     path: PathBuf,
     pairing: Mutex<Option<Pairing>>,
@@ -135,6 +137,7 @@ impl<E: Engine> App<E> {
         }
         Ok(Arc::new(Self {
             engine,
+            sync: cloud_sync::Syncer::load(path.with_file_name("sync.json")),
             data: Mutex::new(data),
             path,
             pairing: Mutex::default(),
@@ -160,6 +163,11 @@ impl<E: Engine> App<E> {
 
     pub fn has_devices(&self) -> bool {
         !self.data.lock().unwrap().devices.is_empty()
+    }
+
+    /// Salinan data saat ini.
+    pub fn snapshot(&self) -> Data {
+        self.data.lock().unwrap().clone()
     }
 
     pub fn set_remote_host(&self, host: Option<String>) {
@@ -297,8 +305,29 @@ impl<E: Engine> App<E> {
     }
 
     /// Satu aksi chat per akun pada satu waktu.
-    fn lock(&self, id: &str) -> Arc<tokio::sync::Mutex<()>> {
+    pub fn lock(&self, id: &str) -> Arc<tokio::sync::Mutex<()>> {
         self.locks.lock().unwrap().entry(id.into()).or_default().clone()
+    }
+
+    /// Menghapus akun beserta profil loginnya.
+    pub async fn delete_account(&self, id: &str) -> Outcome<()> {
+        let lock = self.lock(id);
+        let _turn = lock.lock().await;
+        self.engine.remove(id).await?;
+        self.update(|d| {
+            d.accounts.retain(|a| a.id != *id);
+            d.account_networks.remove(id);
+            for group in &mut d.groups {
+                group.members.retain(|m| *m != *id);
+                group.roles.remove(id);
+            }
+            Ok(())
+        })?;
+        self.apply_network().await;
+        self.locks.lock().unwrap().remove(id);
+        self.unread.lock().unwrap().remove(id);
+        self.peers.lock().unwrap().remove(id);
+        Ok(())
     }
 
     /// Mencatat status login dari hasil mesin.
@@ -371,6 +400,7 @@ pub fn router<E: Engine>(app: Arc<App<E>>) -> Router {
         .route("/skills/{id}/markdown", get(skill_markdown))
         .route("/devices/{id}", delete(remove_device))
         .route("/backup", post(make_backup))
+        .route("/sync", get(sync_status).post(sync_connect).delete(sync_disconnect))
         .route("/restore", post(restore).layer(DefaultBodyLimit::max(32 * 1024 * 1024)))
         .fallback(|| async { Failure::not_found() })
         .layer(middleware::from_fn_with_state(app.clone(), require_device::<E>))
@@ -407,6 +437,8 @@ fn origin_check(request: &Request, remote_host: Option<&str>) -> Option<bool> {
 }
 
 async fn guard<E: Engine>(State(app): Shared<E>, mut request: Request, next: Next) -> Response {
+    // Hanya halaman login yang boleh memuat SDK Google.
+    let signing_in = matches!(request.uri().path(), "/masuk" | "/masuk.js");
     let remote = app.remote_host.lock().unwrap().clone();
     let Some(direct) = origin_check(&request, remote.as_deref()) else {
         return Failure::new(StatusCode::FORBIDDEN, "asal_ditolak").into_response();
@@ -414,9 +446,11 @@ async fn guard<E: Engine>(State(app): Shared<E>, mut request: Request, next: Nex
     request.extensions_mut().insert(IsLocal(direct));
     let mut response = next.run(request).await;
     let headers = response.headers_mut();
-    headers.insert(header::CONTENT_SECURITY_POLICY, CSP.parse().expect("CSP tetap"));
+    let (csp, referrer) =
+        if signing_in { (SIGN_IN_CSP, "strict-origin-when-cross-origin") } else { (CSP, "no-referrer") };
+    headers.insert(header::CONTENT_SECURITY_POLICY, csp.parse().expect("CSP tetap"));
     headers.insert(header::X_CONTENT_TYPE_OPTIONS, "nosniff".parse().expect("nilai tetap"));
-    headers.insert(header::REFERRER_POLICY, "no-referrer".parse().expect("nilai tetap"));
+    headers.insert(header::REFERRER_POLICY, referrer.parse().expect("nilai tetap"));
     headers.entry(header::CACHE_CONTROL).or_insert("no-store".parse().expect("nilai tetap"));
     response
 }
@@ -430,8 +464,10 @@ async fn require_device<E: Engine>(State(app): Shared<E>, mut request: Request, 
     let local = request.extensions().get::<IsLocal>().is_some_and(|l| l.0);
     // Agen menjalankan program dan memegang kunci API, dan pemindaian membaca folder laptop.
     let path = request.uri().path();
-    let sensitive =
-        matches!(path, "/pairing" | "/backup" | "/restore" | "/agents" | "/skills/scan" | "/network");
+    let sensitive = matches!(
+        path,
+        "/pairing" | "/backup" | "/restore" | "/sync" | "/agents" | "/skills/scan" | "/network"
+    );
     let account_vpn = path.starts_with("/accounts/") && path.contains("/network");
     if (sensitive || account_vpn || path.starts_with("/agents/") || path.starts_with("/network/")) && !local {
         return Failure::new(StatusCode::FORBIDDEN, "hanya_di_laptop").into_response();
@@ -609,22 +645,7 @@ async fn edit_account<E: Engine>(
 
 async fn remove_account<E: Engine>(State(app): Shared<E>, Path(id): Path<String>) -> Outcome {
     app.account(&id)?;
-    let lock = app.lock(&id);
-    let _turn = lock.lock().await;
-    app.engine.remove(&id).await?;
-    app.update(|d| {
-        d.accounts.retain(|a| a.id != id);
-        d.account_networks.remove(&id);
-        for group in &mut d.groups {
-            group.members.retain(|m| *m != id);
-            group.roles.remove(&id);
-        }
-        Ok(())
-    })?;
-    app.apply_network().await;
-    app.locks.lock().unwrap().remove(&id);
-    app.unread.lock().unwrap().remove(&id);
-    app.peers.lock().unwrap().remove(&id);
+    app.delete_account(&id).await?;
     done()
 }
 
@@ -1749,10 +1770,35 @@ async fn restore<E: Engine>(State(app): Shared<E>, Json(body): Json<RestoreBody>
     Ok(Json(json!({ "accounts": count, "sessions": restored })))
 }
 
+async fn sync_status<E: Engine>(State(app): Shared<E>) -> Json<cloud_sync::Status> {
+    Json(app.sync.status())
+}
+
+#[derive(Deserialize)]
+struct SyncBody {
+    email: String,
+    refresh_token: String,
+    passphrase: String,
+}
+
+async fn sync_connect<E: Engine>(State(app): Shared<E>, Json(body): Json<SyncBody>) -> Outcome {
+    let email = required(&body.email, 254)?;
+    let connected = app.sync.connect(email, &body.refresh_token, &body.passphrase).await;
+    connected.map_err(Failure::bad)?;
+    done()
+}
+
+async fn sync_disconnect<E: Engine>(State(app): Shared<E>) -> Outcome {
+    app.sync.disconnect().await.map_err(Failure::bad)?;
+    done()
+}
+
 async fn page(request: Request) -> Response {
     let (kind, body): (_, &'static [u8]) = match request.uri().path() {
         "/" => ("text/html; charset=utf-8", include_bytes!("../../web/index.html")),
         "/app.js" => ("text/javascript; charset=utf-8", crate::assets::JS),
+        "/masuk" => ("text/html; charset=utf-8", include_bytes!("../../web/masuk.html")),
+        "/masuk.js" => ("text/javascript; charset=utf-8", include_bytes!("../../web/masuk.js")),
         "/style.css" => ("text/css; charset=utf-8", crate::assets::CSS),
         "/fonts/jakarta.woff2" => ("font/woff2", include_bytes!("../../web/fonts/jakarta.woff2")),
         "/sw.js" => ("text/javascript; charset=utf-8", include_bytes!("../../web/sw.js")),

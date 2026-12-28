@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sinkronisasi MuseFarm</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/masuk.js" type="module"></script>
+</head>
+<body>
+  <main class="setting">
+    <h1>Sinkronisasi MuseFarm</h1>
+    <p>Buat kata sandi sinkronisasi (minimal 12 karakter), atau ketik yang sudah dibuat di device lain. Kata sandi yang lupa tidak bisa dipulihkan.</p>
+    <form id="form">
+      <p><label for="pass">Kata sandi sinkronisasi</label> <input id="pass" type="password" required minlength="12" autocomplete="off"></p>
+      <p><label for="again">Ulangi kata sandi</label> <input id="again" type="password" required autocomplete="off"></p>
+      <button class="primary" id="go">Masuk dengan Google</button>
+    </form>
+    <p id="note" role="status"></p>
+    <p><a href="/">Kembali ke MuseFarm</a></p>
+  </main>
+</body>
+</html>

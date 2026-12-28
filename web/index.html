@@ -253,6 +253,15 @@
       </section>
       <div id="local-only">
         <section class="setting">
+          <h3>Sinkronisasi antar-device</h3>
+          <p>Akun, sesi Muse, skill, dan prompt disamakan antar-device lewat akun Google Anda. Isinya dienkripsi dengan kata sandi sinkronisasi sebelum dikirim.</p>
+          <p id="sync-status" role="status"></p>
+          <div class="row">
+            <a class="button" id="sync-connect" href="/masuk">Masuk dengan Google</a>
+            <button id="sync-disconnect" hidden>Putuskan</button>
+          </div>
+        </section>
+        <section class="setting">
           <h3>VPN global</h3>
           <p>Dipakai semua akun, kecuali yang punya VPN khusus atau dibuka tanpa VPN. Ubah per akun lewat ⋯, lalu Atur VPN. Hanya jendela Muse yang lewat VPN. Aplikasi lain di laptop tetap memakai internet biasa. Kalau VPN mati atau negaranya salah, Muse tidak dibuka.</p>
           <p id="vpn-status" role="status"></p>
