@@ -23,6 +23,8 @@ android {
         }
     }
     buildFeatures { compose true }
+    // Berkas metadata ganda dari pustaka Java.
+    packaging { resources.excludes.add('META-INF/versions/9/OSGI-INF/MANIFEST.MF') }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
