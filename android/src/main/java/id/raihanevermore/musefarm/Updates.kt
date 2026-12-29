@@ -54,7 +54,8 @@ private fun latestAndroid(): AndroidVersion {
         connection.readTimeout = 6000
         connection.instanceFollowRedirects = false
         connection.setRequestProperty("Accept", "application/vnd.github+json")
-        check(connection.responseCode == 200)
+        val http = connection.responseCode
+        check(http == 200) { "HTTP $http" }
         val payload = connection.inputStream.bufferedReader().use { reader ->
             val text = StringBuilder()
             val buffer = CharArray(4096)
@@ -112,14 +113,22 @@ internal fun UpdateSettings() {
             }
         } catch (e: CancellationException) {
             throw e
-        } catch (_: Exception) {
-            status = "Gagal memeriksa pembaruan. Coba lagi."
+        } catch (e: Exception) {
+            // Penyebabnya ditampilkan supaya masalah di HP tertentu bisa dilacak.
+            status = "Gagal memeriksa pembaruan (${e.javaClass.simpleName}: ${e.message.orEmpty().take(120)}). Coba lagi."
         } finally {
             checking = false
         }
     }
 
     Text("Versi $installed")
+    TextButton({
+        try {
+            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://musefarm.vercel.app/#unduh")))
+        } catch (_: ActivityNotFoundException) {
+            status = "Tidak ada browser. Buka musefarm.vercel.app."
+        }
+    }) { Text("Buka halaman unduhan") }
     TextButton({
         try {
             context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.instagram.com/raihanevermore/")))
