@@ -2,7 +2,7 @@ name: Windows
 
 on:
   push:
-    branches: [main]
+    branches: [main, musefarm-awal]
     tags: ["v*", "android-v*"]
   pull_request:
   workflow_dispatch:
@@ -84,6 +84,9 @@ jobs:
             exit 1
           fi
       - run: bash android/gradlew -p android assembleBeta testBetaUnitTest
+      - name: Cetak sidik jari
+        run: |
+          "$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs android/build/outputs/apk/beta/*.apk | grep -E "SHA-1|DN"
       - uses: actions/upload-artifact@v4
         with:
           name: apk-android
