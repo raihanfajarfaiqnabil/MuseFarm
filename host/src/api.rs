@@ -449,6 +449,7 @@ pub fn router<E: Engine>(app: Arc<App<E>>) -> Router {
         .route("/backup", post(make_backup))
         .route("/sync", get(sync_status).post(sync_connect).delete(sync_disconnect))
         .route("/sync/now", post(sync_now))
+        .route("/sync/check", post(sync_check))
         .route("/restore", post(restore).layer(DefaultBodyLimit::max(32 * 1024 * 1024)))
         .fallback(|| async { Failure::not_found() })
         .layer(middleware::from_fn_with_state(app.clone(), require_device::<E>))
@@ -514,7 +515,15 @@ async fn require_device<E: Engine>(State(app): Shared<E>, mut request: Request, 
     let path = request.uri().path();
     let sensitive = matches!(
         path,
-        "/pairing" | "/backup" | "/restore" | "/sync" | "/sync/now" | "/agents" | "/skills/scan" | "/network"
+        "/pairing"
+            | "/backup"
+            | "/restore"
+            | "/sync"
+            | "/sync/now"
+            | "/sync/check"
+            | "/agents"
+            | "/skills/scan"
+            | "/network"
     );
     let account_vpn = path.starts_with("/accounts/") && path.contains("/network");
     if (sensitive
@@ -1846,6 +1855,16 @@ async fn sync_connect<E: Engine>(State(app): Shared<E>, Json(body): Json<SyncBod
     let connected = app.sync.connect(email, &body.refresh_token, &body.passphrase).await;
     connected.map_err(Failure::bad)?;
     done()
+}
+
+#[derive(Deserialize)]
+struct CheckBody {
+    refresh_token: String,
+}
+
+async fn sync_check<E: Engine>(State(app): Shared<E>, Json(body): Json<CheckBody>) -> Outcome<Json<Value>> {
+    let registered = app.sync.registered(&body.refresh_token).await.map_err(Failure::bad)?;
+    Ok(Json(json!({ "registered": registered })))
 }
 
 async fn sync_disconnect<E: Engine>(State(app): Shared<E>) -> Outcome {

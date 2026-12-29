@@ -129,6 +129,12 @@ impl Syncer {
         }
     }
 
+    /// Apakah akun Google ini sudah pernah membuat kata sandi sinkronisasi.
+    pub async fn registered(&self, refresh_token: &str) -> Result<bool, &'static str> {
+        let session = self.cloud.refresh(refresh_token).await.map_err(|e| code(&e))?;
+        Ok(self.cloud.head(&session).await.map_err(|e| code(&e))?.is_some())
+    }
+
     pub async fn connect(
         &self,
         email: String,

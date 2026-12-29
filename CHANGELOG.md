@@ -4,6 +4,14 @@ Semua perubahan penting Muse Workspace dicatat di sini. Susunannya mengikuti [Ke
 
 ## Belum dirilis
 
+## Android 0.1.0-beta15 - 2026-12-29
+
+- Masuk atau daftar: akun Google dulu, baru kata sandi sinkronisasi.
+
+## [0.7.3] - 2026-12-29
+
+- Masuk atau daftar: akun Google dulu, baru kata sandi sinkronisasi.
+
 ## Android 0.1.0-beta14 - 2026-12-29
 
 - Desain baru bernuansa hitam: ringkasan di beranda, kartu akun berbatang kuota, dan menu pil.

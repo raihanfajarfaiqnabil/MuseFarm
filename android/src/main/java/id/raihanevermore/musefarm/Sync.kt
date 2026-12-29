@@ -130,7 +130,13 @@ internal object Sync {
     }
 
     /** `context` harus Activity, karena Google menampilkan pilihan akun. */
-    suspend fun connect(context: Context, passphrase: String) = mutex.withLock {
+    /** Sudah masuk Google, tinggal kata sandi. `fresh` berarti belum pernah daftar. */
+    class Pending(val email: String, val session: CloudSession, val fresh: Boolean)
+
+    var pending by mutableStateOf<Pending?>(null)
+
+    /** Langkah 1: akun Google. Sekaligus memeriksa apakah sudah terdaftar. */
+    suspend fun signIn(context: Context) = mutex.withLock {
         check(profilesAvailable()) { "Perbarui Android System WebView sebelum menyalakan sinkronisasi." }
         val option = GetSignInWithGoogleOption.Builder(WEB_CLIENT_ID).build()
         val result = CredentialManager.create(context)
@@ -138,11 +144,18 @@ internal object Sync {
         val credential = result.credential
         check(credential is CustomCredential && credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL)
         val idToken = GoogleIdTokenCredential.createFrom(credential.data).idToken
-        val (login, session, key) = withContext(Dispatchers.IO) {
+        pending = withContext(Dispatchers.IO) {
             val login = cloud.signIn(idToken)
             val session = cloud.refresh(login.refreshToken)
-            Triple(login, session, cloud.unlock(session, passphrase))
+            Pending(login.email, session, cloud.head(session) == null)
         }
+    }
+
+    /** Langkah 2: membuat atau memasukkan kata sandi sinkronisasi. */
+    suspend fun connect(context: Context, passphrase: String) = mutex.withLock {
+        val login = checkNotNull(pending) { "Masuk dengan Google dulu." }
+        val session = login.session
+        val key = withContext(Dispatchers.IO) { cloud.unlock(session, passphrase) }
         ledger = SyncLedger()
         cookieCache.clear()
         live = Live(session, System.currentTimeMillis(), key)
@@ -153,6 +166,7 @@ internal object Sync {
         lastOk = 0
         error = ""
         email = login.email
+        pending = null
     }
 
     /** Data di HP ini dan di cloud dibiarkan. */
@@ -362,17 +376,38 @@ internal fun SyncSettings() {
         }
     }
     val email = Sync.email
-    if (email == null) {
-        Text("Akun, sesi login, skill, dan prompt dienkripsi di HP ini lalu disamakan dengan device lain.",
+    val pending = Sync.pending
+    if (email == null && pending == null) {
+        Text("Akun, sesi login, grup, skill, dan prompt dienkripsi di HP ini lalu disamakan dengan device lain.",
             style = type.bodyMedium)
+        Button({ run { Sync.signIn(context) } }, Modifier.fillMaxWidth(), enabled = !busy) { Text("Masuk dengan Google") }
+        OutlinedButton({ run { Sync.signIn(context) } }, Modifier.fillMaxWidth(), enabled = !busy) {
+            Text("Daftar dengan Google")
+        }
+    } else if (email == null && pending != null) {
+        var again by remember { mutableStateOf("") }
+        val fresh = pending.fresh
+        Text(pending.email, style = type.bodyLarge)
+        Text(if (fresh) "Akun baru. Buat kata sandi sinkronisasi untuk melindungi datamu."
+            else "Akun sudah terdaftar. Masukkan kata sandi sinkronisasimu.", style = type.bodyMedium)
         OutlinedTextField(passphrase, { passphrase = it }, Modifier.fillMaxWidth(), singleLine = true,
             label = { Text("Kata sandi sinkronisasi") },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
             visualTransformation = PasswordVisualTransformation(),
-            supportingText = { Text("Minimal 12 karakter, sama di semua device. Tidak bisa dipulihkan bila lupa.") })
-        Button({ run { Sync.connect(context, passphrase); passphrase = "" } },
-            enabled = !busy && passphrase.codePointCount(0, passphrase.length) >= 12) { Text("Masuk dengan Google") }
-    } else {
+            supportingText = if (fresh) {
+                { Text("Minimal 12 karakter. Tidak bisa dipulihkan bila lupa.") }
+            } else null)
+        if (fresh) OutlinedTextField(again, { again = it }, Modifier.fillMaxWidth(), singleLine = true,
+            label = { Text("Ulangi kata sandi") },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+            visualTransformation = PasswordVisualTransformation(),
+            isError = again.isNotEmpty() && again != passphrase)
+        Button({ run { Sync.connect(context, passphrase); passphrase = ""; again = "" } }, Modifier.fillMaxWidth(),
+            enabled = !busy && passphrase.codePointCount(0, passphrase.length) >= 12 && (!fresh || again == passphrase)) {
+            Text(if (fresh) "Buat akun" else "Masuk")
+        }
+        TextButton({ Sync.pending = null; passphrase = ""; again = "" }, enabled = !busy) { Text("Ganti akun Google") }
+    } else if (email != null) {
         Text(email, style = type.bodyLarge)
         Text(if (Sync.lastOk == 0L) "Menunggu sinkron pertama…"
             else "Terakhir sinkron " + DateUtils.getRelativeTimeSpanString(Sync.lastOk), style = type.bodySmall)

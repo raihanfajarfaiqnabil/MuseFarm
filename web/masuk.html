@@ -10,11 +10,15 @@
 <body>
   <main class="setting">
     <h1>Sinkronisasi MuseFarm</h1>
-    <p>Buat kata sandi sinkronisasi (minimal 12 karakter), atau ketik yang sudah dibuat di device lain. Kata sandi yang lupa tidak bisa dipulihkan.</p>
-    <form id="form">
+    <div id="step-google">
+      <p>Akun, sesi Muse, grup, skill, dan prompt dienkripsi di laptop ini lalu disamakan dengan device lain.</p>
+      <p><button class="primary" id="login">Masuk dengan Google</button> <button id="register">Daftar dengan Google</button></p>
+    </div>
+    <form id="form" hidden>
+      <p id="who"></p>
       <p><label for="pass">Kata sandi sinkronisasi</label> <input id="pass" type="password" required minlength="12" autocomplete="off"></p>
-      <p><label for="again">Ulangi kata sandi</label> <input id="again" type="password" required autocomplete="off"></p>
-      <button class="primary" id="go">Masuk dengan Google</button>
+      <p id="again-row"><label for="again">Ulangi kata sandi</label> <input id="again" type="password" required autocomplete="off"></p>
+      <button class="primary" id="go">Masuk</button> <button type="button" id="other">Ganti akun Google</button>
     </form>
     <p id="note" role="status"></p>
     <p><a href="/">Kembali ke MuseFarm</a></p>

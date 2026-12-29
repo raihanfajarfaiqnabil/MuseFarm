@@ -33,3 +33,4 @@ nav button[aria-current], nav button[aria-current]:enabled:hover, nav button[ari
 #quick-list button { width: 100%; justify-content: space-between; background: transparent; border-color: transparent; }
 #quick-list button:hover, #quick-list button:focus-visible { background: var(--well); }
 #quick-list span { color: var(--muted); font-weight: 500; }
+#form[hidden], #again-row[hidden] { display: none; }

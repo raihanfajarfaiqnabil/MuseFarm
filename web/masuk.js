@@ -21,30 +21,62 @@ const ERRORS = {
 };
 const $ = (id) => document.getElementById(id);
 
+// Langkah 1: akun Google. Langkah 2: buat atau masukkan kata sandi.
+let account = null;
+
+async function call(path, body) {
+  const res = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(ERRORS[data.error] ?? data.error ?? `HTTP ${res.status}`);
+  return data;
+}
+
+function show(registered) {
+  $('step-google').hidden = Boolean(account);
+  $('form').hidden = !account;
+  if (!account) return;
+  $('form').reset();
+  $('again-row').hidden = registered;
+  $('again').required = !registered;
+  $('go').textContent = registered ? 'Masuk' : 'Buat akun';
+  $('who').textContent = `${account.email}. ${registered
+    ? 'Akun sudah terdaftar. Masukkan kata sandi sinkronisasimu.'
+    : 'Akun baru. Buat kata sandi minimal 12 karakter; bila lupa tidak bisa dipulihkan.'}`;
+}
+
+async function google() {
+  $('note').textContent = 'Menunggu login Google…';
+  try {
+    const { user } = await signInWithPopup(auth, new GoogleAuthProvider());
+    const found = { email: user.email, refresh_token: user.refreshToken };
+    await signOut(auth);
+    const { registered } = await call('/api/sync/check', { refresh_token: found.refresh_token });
+    account = found;
+    show(registered);
+    $('note').textContent = '';
+  } catch (e) {
+    $('note').textContent = `Gagal: ${e.message}`;
+  }
+}
+$('login').onclick = google;
+$('register').onclick = google;
+$('other').onclick = () => { account = null; show(); $('note').textContent = ''; };
+
 $('form').onsubmit = async (event) => {
   event.preventDefault();
   const passphrase = $('pass').value;
-  if (passphrase !== $('again').value) {
+  if (!$('again-row').hidden && passphrase !== $('again').value) {
     $('note').textContent = 'Kedua kata sandi tidak sama.';
     return;
   }
   $('go').disabled = true;
-  $('note').textContent = 'Menunggu login Google…';
+  $('note').textContent = 'Menyambungkan…';
   try {
-    const { user } = await signInWithPopup(auth, new GoogleAuthProvider());
-    $('note').textContent = 'Menyambungkan…';
-    const res = await fetch('/api/sync', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: user.email, refresh_token: user.refreshToken, passphrase }),
-    });
-    await signOut(auth);
-    if (!res.ok) {
-      const { error } = await res.json();
-      throw new Error(ERRORS[error] ?? error);
-    }
+    await call('/api/sync', { ...account, passphrase });
     $('form').reset();
-    $('note').textContent = `Tersambung sebagai ${user.email}. Sinkron berjalan otomatis.`;
+    $('form').hidden = true;
+    $('note').textContent = `Tersambung sebagai ${account.email}. Sinkron berjalan otomatis.`;
+    account = null;
   } catch (e) {
     $('note').textContent = `Gagal: ${e.message}`;
   } finally {
