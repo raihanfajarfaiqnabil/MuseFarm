@@ -1,6 +1,8 @@
 package id.raihanevermore.musefarm
 
+import android.content.ActivityNotFoundException
 import android.content.Context
+import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -81,6 +83,16 @@ internal fun PairSection() {
 
     fun read(text: String) {
         val uri = Uri.parse(text)
+        // QR "Hubungkan perangkat" dari laptop dibuka di browser HP.
+        if (uri.scheme == "https" && uri.host?.endsWith(".ts.net") == true) {
+            try {
+                activity.startActivity(Intent(Intent.ACTION_VIEW, uri))
+                note = ""
+            } catch (_: ActivityNotFoundException) {
+                fail("Tidak ada browser untuk membuka alamat laptop.")
+            }
+            return
+        }
         val id = uri.getQueryParameter("id").orEmpty()
         val public = uri.getQueryParameter("k")
         if (uri.scheme != "musefarm" || uri.host != "pair" || !id.matches(Regex("[0-9a-f]{32}"))) {
@@ -103,7 +115,11 @@ internal fun PairSection() {
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (!linked) Button({
+        // HP tanpa pemisah sesi hanya bisa membuka MuseFarm milik laptop.
+        if (!profilesAvailable()) {
+            Text("HP ini belum bisa menerima akun. Pindai QR \"Hubungkan perangkat\" di laptop untuk memakainya dari sini.",
+                style = MaterialTheme.typography.bodySmall)
+        } else if (!linked) Button({
             note = ""
             val keys = PairCrypto.newKeys()
             step = Step.Show(PairCrypto.newId(), keys)
@@ -115,7 +131,7 @@ internal fun PairSection() {
         OutlinedButton({
             note = ""
             scan(activity, ::read, ::fail)
-        }, Modifier.fillMaxWidth(), enabled = !busy) { Text(if (linked) "Pindai QR perangkat baru" else "Pindai QR") }
+        }, Modifier.fillMaxWidth(), enabled = !busy) { Text(if (linked) "Pindai QR perangkat baru atau laptop" else "Pindai QR") }
         if (note.isNotEmpty()) Text(note, style = MaterialTheme.typography.bodySmall)
     }
 

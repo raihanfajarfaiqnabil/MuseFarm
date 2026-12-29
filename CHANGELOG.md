@@ -6,10 +6,13 @@ Semua perubahan penting Muse Workspace dicatat di sini. Susunannya mengikuti [Ke
 
 ## Android 0.7.10 - 2026-12-29
 
+- Pindai & bagikan lewat QR punya bagian sendiri, terpisah dari masuk dan daftar.
+- Pemindai bisa membuka QR "Hubungkan perangkat" dari laptop.
 - Nomor versi disamakan dengan Windows.
 
 ## [0.7.10] - 2026-12-29
 
+- Bagikan lewat QR punya layar sendiri.
 - Tailscale tetap terdeteksi walau dipasang setelah MuseFarm berjalan.
 
 ## Android 0.7.9 - 2026-12-29

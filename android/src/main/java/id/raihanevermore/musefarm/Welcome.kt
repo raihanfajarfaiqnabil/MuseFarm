@@ -25,6 +25,7 @@ internal fun Welcome(done: () -> Unit) {
         Text("Masuk agar akun dan sesi Muse ikut ke HP dan laptop lain.", textAlign = TextAlign.Center,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
         Section("Masuk atau daftar", 0) { SyncSettings() }
+        Section("Pakai QR", 1) { PairSection() }
         if (Sync.email != null) Button(done, Modifier.fillMaxWidth()) { Text("Mulai") }
         else TextButton(done) { Text("Lewati, pakai tanpa akun") }
     }

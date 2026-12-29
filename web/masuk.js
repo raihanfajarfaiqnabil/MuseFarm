@@ -113,8 +113,12 @@ async function request(path, method = 'GET', body) {
 
 async function refreshButtons() {
   const { linked, email } = await request('/api/sync');
-  $('step-google').hidden = linked;
-  $('share-row').hidden = !linked;
+  // Berbagi lewat QR punya layar sendiri, terpisah dari masuk dan daftar.
+  const qrOnly = location.hash === '#qr';
+  if (qrOnly) document.querySelector('h1').textContent = 'Pindai & bagikan (QR)';
+  $('step-google').hidden = linked || qrOnly;
+  $('join-row').hidden = linked || !qrOnly;
+  $('share-row').hidden = !linked || !qrOnly;
   if (linked && !$('note').textContent) $('note').textContent = `Sudah masuk sebagai ${email}.`;
 }
 

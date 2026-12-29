@@ -150,6 +150,7 @@ fun ColumnScope.Dashboard(ids: List<String>, prefs: SharedPreferences, multi: Bo
             }
             Section("Notifikasi", 3) { AlertsSetting(prefs) }
             Section("Sinkronisasi antar-device", 4) { SyncSettings() }
+            Section("Pindai & bagikan (QR)", 4) { PairSection() }
             PaymentSetting()
             Section("Sampah akun", 4) { TrashList(prefs, refreshed) }
             Section("Cadangan", 4) { Backup(prefs, refreshed) }

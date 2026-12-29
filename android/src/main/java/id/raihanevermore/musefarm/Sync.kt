@@ -474,5 +474,4 @@ internal fun SyncSettings() {
     if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
     val problem = failure.ifEmpty { Sync.error }
     if (problem.isNotEmpty()) Text(problem, color = MaterialTheme.colorScheme.error, style = type.bodySmall)
-    PairSection()
 }
