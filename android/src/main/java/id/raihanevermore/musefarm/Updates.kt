@@ -155,15 +155,18 @@ internal fun UpdateSettings() {
     }
 }
 
-private const val recheckMs = 6 * 60 * 60 * 1000L
+private const val recheckMs = 60 * 60 * 1000L
 private var checkedAt = 0L
-private var skipped: String? = null
+private var required: AndroidVersion? = null
 
-/** Memeriksa sendiri saat aplikasi dibuka; "Nanti" berlaku sampai aplikasi ditutup. */
+/**
+ * Memeriksa sendiri saat aplikasi dibuka. Versi baru yang APK-nya sudah ada wajib dipasang.
+ * Bila pemeriksaan gagal, misalnya tanpa internet, aplikasi tetap bisa dipakai.
+ */
 @Composable
 internal fun UpdatePrompt(resumed: Boolean) {
     val context = LocalContext.current
-    var available by remember { mutableStateOf<AndroidVersion?>(null) }
+    var available by remember { mutableStateOf(required) }
 
     LaunchedEffect(resumed, Routes.general) {
         val now = System.currentTimeMillis()
@@ -173,7 +176,8 @@ internal fun UpdatePrompt(resumed: Boolean) {
         try {
             val latest = withContext(Dispatchers.IO) { latestAndroid() }
             checkedAt = now
-            available = latest.takeIf { it > current && it.name != skipped }
+            required = latest.takeIf { it > current }
+            available = required
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
@@ -182,18 +186,18 @@ internal fun UpdatePrompt(resumed: Boolean) {
     }
 
     val update = available ?: return
-    val later = { skipped = update.name; available = null }
-    AlertDialog(later, title = { Text("Pembaruan tersedia") },
-        text = { Text("MuseFarm ${update.name} sudah terbit. Unduh berkasnya, lalu pasang di atas aplikasi ini. Data tidak hilang.") },
-        dismissButton = { TextButton(later) { Text("Nanti") } },
+    var note by remember { mutableStateOf("") }
+    val url = "https://github.com/raihanfajarfaiqnabil/MuseFarm/releases/download/android-v${update.name}/MuseFarm-beta.apk"
+    // Tidak bisa ditutup: tombol kembali dan ketuk di luar diabaikan.
+    AlertDialog({}, title = { Text("Wajib diperbarui") },
+        text = { Text("MuseFarm ${update.name} sudah terbit. Unduh berkasnya, lalu pasang di atas aplikasi ini. " +
+            "Data tidak hilang." + note) },
         confirmButton = {
             TextButton({
-                val url = "https://github.com/raihanfajarfaiqnabil/MuseFarm/releases/download/android-v${update.name}/MuseFarm-beta.apk"
                 try {
                     context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-                    later()
                 } catch (_: ActivityNotFoundException) {
-                    later()
+                    note = "\n\nTidak ada browser. Buka $url"
                 }
             }) { Text("Perbarui") }
         })

@@ -4,6 +4,14 @@ Semua perubahan penting Muse Workspace dicatat di sini. Susunannya mengikuti [Ke
 
 ## Belum dirilis
 
+## Android 0.7.8 - 2026-12-29
+
+- Versi baru wajib dipasang: jendela pembaruan tidak bisa ditutup.
+
+## [0.7.8] - 2026-12-29
+
+- Versi baru wajib dipasang: jendela pembaruan tidak bisa ditutup.
+
 ## Android 0.7.7 - 2026-12-29
 
 - Masuk tanpa Google lewat QR, dan bagikan akun ke perangkat baru dengan memindai.

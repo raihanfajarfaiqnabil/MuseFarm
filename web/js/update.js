@@ -2,12 +2,10 @@
 
 const LATEST = 'https://api.github.com/repos/raihanfajarfaiqnabil/MuseFarm/releases?per_page=30';
 /** Versi baru diperiksa lagi setelah selang ini. */
-const RECHECK_MS = 6 * 60 * 60 * 1000;
+const RECHECK_MS = 60 * 60 * 1000;
 let updateCheckedAt = 0;
 let latest = null;
 let installer = '';
-/** "Nanti" berlaku sampai aplikasi ditutup. */
-let skipped = null;
 
 /** Benar bila `a` lebih baru dari `b`, misalnya 0.10.0 dari 0.9.0. */
 function newer(a, b) {
@@ -20,8 +18,8 @@ function renderUpdate() {
   const available = latest && newer(latest, state.version);
   $('version').textContent = `Versi ${state.version}${available ? `. Versi ${latest} sudah tersedia.` : latest ? ', sudah yang terbaru.' : ''}`;
   $('version-link').hidden = !available;
-  // Pemasangan hanya bisa dilakukan di laptop.
-  const ask = Boolean(available && state.local && skipped !== latest);
+  // Versi baru wajib dipasang; pemasangan hanya bisa dilakukan di laptop.
+  const ask = Boolean(available && state.local);
   $('update-text').textContent = available ? `Versi ${latest} tersedia` : '';
   $('update-now').textContent = `Sekarang memakai ${state.version}. Unduh lalu jalankan installernya; data tidak hilang.`;
   if (installer) $('update-get').href = installer;
@@ -49,7 +47,7 @@ async function checkUpdate() {
   }
   renderUpdate();
 }
-const skipUpdate = () => { skipped = latest; renderUpdate(); };
-$('update-close').onclick = skipUpdate;
-$('update-get').onclick = () => setTimeout(skipUpdate);
-$('update').addEventListener('cancel', skipUpdate);
+// Jendela wajib: Esc diabaikan, dan bila tetap tertutup dibuka lagi.
+$('update').addEventListener('cancel', (event) => event.preventDefault());
+$('update').addEventListener('close', () => { if (latest) renderUpdate(); });
+setInterval(checkUpdate, RECHECK_MS);
