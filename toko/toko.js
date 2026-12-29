@@ -1,5 +1,6 @@
 import { $, askApp, auth, collection, db, doc, el, getDoc, onAuthStateChanged, onSnapshot, pictures, rupiah,
   serverTimestamp, setDoc, signIn, signOut, sized } from './common.js';
+import { STATIC_QRIS, withAmount } from './qris.js';
 
 // Aplikasi versi lama belum punya jembatan login, jadi pembeliannya lewat browser.
 const oldApp = /; wv\)/.test(navigator.userAgent) && !window.MuseFarmApp;
@@ -95,8 +96,28 @@ async function buy(p) {
   $('pay').dataset.product = p.id;
   $('pay-title').textContent = p.title;
   $('pay-amount').textContent = rupiah(amount);
+  $('pay-qr').src = drawQris(amount);
+  $('qris-note').textContent = '';
   $('copy-amount').onclick = () => navigator.clipboard.writeText(String(amount));
   $('pay').showModal();
+}
+
+// Gambar QR dengan tepi putih supaya mudah dipindai, juga dari galeri.
+function drawQris(amount) {
+  const qr = window.qrcode(0, 'M');
+  qr.addData(withAmount(STATIC_QRIS, amount));
+  qr.make();
+  const count = qr.getModuleCount();
+  const size = 8;
+  const canvas = el('canvas', { width: (count + 8) * size, height: (count + 8) * size });
+  const g = canvas.getContext('2d');
+  g.fillStyle = '#fff';
+  g.fillRect(0, 0, canvas.width, canvas.height);
+  g.fillStyle = '#000';
+  for (let y = 0; y < count; y++) {
+    for (let x = 0; x < count; x++) if (qr.isDark(y, x)) g.fillRect((x + 4) * size, (y + 4) * size, size, size);
+  }
+  return canvas.toDataURL('image/png');
 }
 
 function fail(e) {
@@ -107,10 +128,10 @@ $('login').onclick = () => (auth.currentUser ? signOut(auth) : signIn()).catch(f
 $('detail-close').onclick = () => $('detail').close();
 $('save-qris').onclick = () => {
   if (!window.MuseFarmApp) {
-    el('a', { href: 'qris.jpg', download: 'QRIS-MuseFarm.jpg' }).click();
+    el('a', { href: $('pay-qr').src, download: 'QRIS-MuseFarm.png' }).click();
     return;
   }
-  askApp('qris').then(() => { $('qris-note').textContent = 'Tersimpan di galeri. Di aplikasi pembayaran, pilih pindai dari galeri.'; },
+  askApp(`qris:${$('pay-qr').src.split(',')[1]}`).then(() => { $('qris-note').textContent = 'Tersimpan di galeri. Di aplikasi pembayaran, pilih pindai dari galeri.'; },
     (e) => { $('qris-note').textContent = e.message; });
 };
 $('pay-close').onclick = () => $('pay').close();

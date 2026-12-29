@@ -23,9 +23,9 @@
   </dialog>
   <dialog id="pay">
     <b id="pay-title"></b>
-    <p class="soft">Scan QRIS ini lalu ketik nominal <b>persis</b> seperti di bawah, sampai angka terakhir.</p>
+    <p class="soft">Scan QRIS ini. Nominalnya terisi otomatis; pastikan sama <b>persis</b> dengan di bawah.</p>
     <p class="amount" id="pay-amount"></p>
-    <img class="qris" src="qris.jpg" alt="QRIS Raihan Evermore">
+    <img class="qris" id="pay-qr" alt="QRIS Raihan Evermore">
     <p><button id="save-qris">Simpan QRIS</button></p>
     <p class="soft" id="qris-note" role="status"></p>
     <p class="soft">Bayar dalam 30 menit. Halaman ini terbuka sendiri setelah pembayaran terdeteksi. Jika lama, kirim bukti bayar ke admin.</p>
@@ -33,6 +33,7 @@
     <div class="row"><button id="copy-amount">Salin nominal</button><button id="pay-close">Tutup</button></div>
   </dialog>
 </main>
+<script src="qrcode.js"></script>
 <script type="module" src="toko.js"></script>
 </body>
 </html>
