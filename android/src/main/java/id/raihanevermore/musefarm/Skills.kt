@@ -95,8 +95,8 @@ fun ColumnScope.Skills(prefs: SharedPreferences) {
         }
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (selected.isEmpty()) item {
-                Text(if (skill) "Simpan instruksi untuk dipakai sebelum pesan di chat."
-                    else "Simpan pesan yang sering kamu pakai. Kamu bisa mengeditnya sebelum mengirim.",
+                Text(if (skill) "Simpan instruksi untuk dipakai sebelum pesan di chat. Di chat, ketik / lalu pilih namanya."
+                    else "Simpan pesan yang sering kamu pakai. Di chat, ketik / lalu pilih; bisa diedit sebelum dikirim.",
                     Modifier.padding(vertical = 18.dp), style = type.bodyMedium)
             }
             items(selected, key = { it.id }) { entry ->

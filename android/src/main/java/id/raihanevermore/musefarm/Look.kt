@@ -35,9 +35,11 @@ internal fun chooseTheme(prefs: SharedPreferences, dark: Boolean) {
 internal val call = Color(0xFFFFC53D)
 internal val onCall = Color(0xFF241800)
 
-/** Bingkai di luar lembar isi selalu hitam, terang maupun gelap. */
-internal val shell = Color(0xFF000000)
-internal val shellInk = Color(0xFF9A9AA6)
+/** Bingkai di luar lembar isi mengikuti tema: hitam atau putih. */
+internal val shell get() = if (darkMode) Color.Black else Color.White
+internal val shellText get() = if (darkMode) Color.White else Color(0xFF101014)
+internal val shellCard get() = if (darkMode) Color(0xFF17171C) else Color(0xFFEDEDF2)
+internal val shellInk get() = if (darkMode) Color(0xFF9A9AA6) else Color(0xFF5C5C68)
 internal val brand = Color(0xFF2F8CFF)
 
 internal fun themeColors(night: Boolean) = if (night) darkColorScheme(
@@ -191,7 +193,7 @@ internal fun ThemePicker(prefs: SharedPreferences, night: Boolean) {
                 .padding(6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Canvas(Modifier.fillMaxWidth().height(48.dp).clip(corners.small)) {
                     drawRect(themeColors(dark).background)
-                    drawRect(shell, size = Size(size.width, size.height * .28f))
+                    drawRect(if (dark) Color.Black else Color.White, size = Size(size.width, size.height * .28f))
                     drawCircle(brand, 9.dp.toPx(), Offset(size.width / 2, size.height * .66f))
                 }
                 Text(label, Modifier.padding(top = 6.dp), style = MaterialTheme.typography.labelMedium)

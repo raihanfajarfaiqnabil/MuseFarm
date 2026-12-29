@@ -103,9 +103,6 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         if (savedInstanceState == null) readTarget(intent)
         else openTarget = savedInstanceState.getString("open-target")
-        // Cangkang selalu gelap, jadi ikon sistem selalu terang.
-        val bars = androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
-        enableEdgeToEdge(bars, bars)
         val prefs = getSharedPreferences("workspace", MODE_PRIVATE)
         prefs.cleanRemovedProfiles()
         MuseVpn.init(applicationContext)
@@ -116,10 +113,17 @@ class MainActivity : ComponentActivity() {
         darkMode = prefs.getBoolean("dark", true)
         setContent {
             val night = darkMode
+            // Ikon bilah sistem harus kontras dengan cangkang.
+            LaunchedEffect(night) {
+                val clear = android.graphics.Color.TRANSPARENT
+                val bars = if (night) androidx.activity.SystemBarStyle.dark(clear)
+                    else androidx.activity.SystemBarStyle.light(clear, clear)
+                enableEdgeToEdge(bars, bars)
+            }
             var welcomed by remember { mutableStateOf(prefs.getBoolean("welcomed", false)) }
             val colors = themeColors(night)
             MaterialTheme(colors, corners, lettering) {
-                Surface(Modifier.fillMaxSize(), color = shell, contentColor = Color.White) {
+                Surface(Modifier.fillMaxSize(), color = shell, contentColor = shellText) {
                     if (AppLock.locked) Surface(Modifier.fillMaxSize(), color = colors.background) { LockScreen() }
                     else if (!welcomed) Surface(Modifier.fillMaxSize(), color = colors.background) {
                         Welcome { prefs.edit().putBoolean("welcomed", true).apply(); welcomed = true }

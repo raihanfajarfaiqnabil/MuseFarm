@@ -8,6 +8,8 @@ Semua perubahan penting Muse Workspace dicatat di sini. Susunannya mengikuti [Ke
 
 - Ikon mata untuk melihat kata sandi sinkronisasi.
 - Kata sandi bisa disimpan di Google Password Manager dan diisikan lagi.
+- Tema terang kini terang di seluruh layar, termasuk bagian atas, menu bawah, dan ikon sistem.
+- Petunjuk cara memakai skill dan prompt cepat lewat tanda / di chat.
 
 ## [0.7.4] - 2026-12-29
 

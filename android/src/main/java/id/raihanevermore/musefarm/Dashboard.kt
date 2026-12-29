@@ -111,7 +111,7 @@ fun ColumnScope.Dashboard(ids: List<String>, prefs: SharedPreferences, multi: Bo
         Text(buildAnnotatedString {
             withStyle(SpanStyle(fontWeight = FontWeight.ExtraBold)) { append("Muse") }
             append("Farm")
-        }, Modifier.weight(1f), style = t.titleMedium.copy(fontWeight = FontWeight.Medium), color = Color.White)
+        }, Modifier.weight(1f), style = t.titleMedium.copy(fontWeight = FontWeight.Medium), color = shellText)
         QuickMenu(prefs, refresh = { failed = 0; queue = usable.map { it.id } }, settings = { showTab(5) })
         IconButton(onClick = toggle) {
             Canvas(Modifier.size(22.dp).semantics { contentDescription = if (dark) "Tema terang" else "Tema gelap" }) {
@@ -329,7 +329,7 @@ fun ColumnScope.Dashboard(ids: List<String>, prefs: SharedPreferences, multi: Bo
     }
     // Menu melayang berbentuk pil.
     BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp)
-        .background(Color(0xFF17171C), RoundedCornerShape(32.dp)).padding(4.dp)) {
+        .background(shellCard, RoundedCornerShape(32.dp)).padding(4.dp)) {
         val slot = maxWidth / tabIcons.size
         val at by animateDpAsState(slot * tab, spring(.72f, Spring.StiffnessMediumLow), label = "Tab")
         // Penanda meluncur ke tab yang dibuka.
@@ -399,7 +399,7 @@ private fun QuickMenu(prefs: SharedPreferences, refresh: () -> Unit, settings: (
     val context = LocalContext.current as MainActivity
     val scope = rememberCoroutineScope()
     Box {
-        IconButton({ menu = true }) { Icon(Icons.Default.MoreVert, "Menu cepat", tint = Color.White) }
+        IconButton({ menu = true }) { Icon(Icons.Default.MoreVert, "Menu cepat", tint = shellText) }
         DropdownMenu(menu, { menu = false }) {
             DropdownMenuItem({ Text("Perbarui semua kuota") }, { menu = false; refresh() })
             if (Sync.email != null) DropdownMenuItem({ Text("Sinkronkan sekarang") }, {
