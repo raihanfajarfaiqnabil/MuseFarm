@@ -1,0 +1,55 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    // Admin ditetapkan dengan membuat dokumen admins/{uid} lewat konsol Firebase.
+    function admin() { return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)); }
+    function product(id) { return get(/databases/$(database)/documents/products/$(id)).data; }
+    function mine(uid) { return signedIn() && request.auth.uid == uid; }
+
+    // Data sinkronisasi: hanya pemiliknya.
+    match /users/{uid}/{document=**} { allow read, write: if mine(uid); }
+
+    match /admins/{uid} {
+      allow get: if mine(uid);
+      allow write: if false;
+    }
+
+    // Katalog boleh dilihat siapa saja, isinya tidak.
+    match /products/{id} {
+      allow read: if true;
+      allow write: if admin();
+    }
+    match /productContent/{id} {
+      allow get: if admin() || (signedIn() &&
+        exists(/databases/$(database)/documents/entitlements/$(request.auth.uid)/items/$(id)));
+      allow write: if admin();
+    }
+
+    // Nomor dokumen = nominal unik yang harus dibayar, jadi tidak bisa dipakai dua pesanan.
+    function validOrder(amount) {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['uid', 'email', 'productId', 'amount', 'createdAt'])
+        && d.uid == request.auth.uid
+        && d.email == request.auth.token.email
+        && d.amount is int && string(d.amount) == amount
+        && d.createdAt == request.time
+        && d.amount > product(d.productId).price
+        && d.amount <= product(d.productId).price + 999;
+    }
+    match /orders/{amount} {
+      allow get: if admin() || (signedIn() && (resource == null || resource.data.uid == request.auth.uid));
+      allow list, delete: if admin();
+      allow create: if signedIn() && validOrder(amount);
+      // Nominal lama boleh dipakai lagi setelah tiga jam tidak dibayar.
+      allow update: if signedIn() && validOrder(amount)
+        && resource.data.createdAt < request.time - duration.value(3, 'h');
+    }
+
+    match /entitlements/{uid}/items/{id} {
+      allow read: if mine(uid) || admin();
+      allow write: if admin();
+    }
+    match /sales/{id} { allow read, write: if admin(); }
+  }
+}

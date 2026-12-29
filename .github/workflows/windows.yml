@@ -67,6 +67,19 @@ jobs:
           if ($LASTEXITCODE -eq 0) { gh release upload $env:GITHUB_REF_NAME $setup --clobber }
           else { gh release create $env:GITHUB_REF_NAME $setup --title "Windows $env:GITHUB_REF_NAME" --generate-notes }
 
+  aturan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Uji aturan Firestore
+        run: |
+          npm install --prefix tools/aturan --no-audit --no-fund
+          tools/aturan/node_modules/.bin/firebase emulators:exec --only firestore --project demo-t "node tools/aturan/uji.mjs"
+
   android:
     runs-on: ubuntu-latest
     permissions:

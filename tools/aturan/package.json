@@ -1,0 +1,2 @@
+{ "private": true, "type": "module",
+  "devDependencies": { "firebase": "^12", "@firebase/rules-unit-testing": "^5", "firebase-tools": "^14" } }
