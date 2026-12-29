@@ -120,7 +120,7 @@ fun ColumnScope.Dashboard(ids: List<String>, prefs: SharedPreferences, multi: Bo
         Spacer(Modifier.width(10.dp))
         Text(buildAnnotatedString {
             withStyle(SpanStyle(fontWeight = FontWeight.ExtraBold)) { append("Muse") }
-            append(" Workspace")
+            append("Farm")
         }, Modifier.weight(1f), style = t.titleMedium.copy(fontWeight = FontWeight.Medium), color = Color.White)
         IconButton(onClick = toggle) {
             Canvas(Modifier.size(22.dp).semantics { contentDescription = if (dark) "Tema terang" else "Tema gelap" }) {

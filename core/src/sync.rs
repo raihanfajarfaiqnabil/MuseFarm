@@ -161,6 +161,16 @@ mod tests {
         assert_eq!(merged.push, vec![local[1].clone(), local[0].clone()]);
     }
 
+    /// Contoh yang sama dibuka oleh tes Android; format tidak boleh berubah diam-diam.
+    #[test]
+    fn contoh_bersama_android() {
+        let hex = "36940bfa74a708cfdc20d6230e150f615e0cbaeae134325784d11ba19aca0668bf82912c3aad11efb1fe00cc735a3eeed11929b68a350cd9385a5be947daa1e947f2633b4e72a54e5b21d1c1236b15f77a7880c82d50053674f2b05ad82b0d87d5fadf96e91c0c8dadd233a86c58009251d709efab53771310e7ecf2887d85d8060ba88ff8fe6d2d9cbf163e0c86c501cf2b471ff20f49f03eb12dbc2c339d8fb8b2154ec7d3eb5e1339991964f4c8229a68ac194ba25bba249b46b2da7fe0509a75aba46baef76feb27b870ebc7a5e27b47074dc86aaaa604bbbaed72047e7649207e438fb321aca08248ee151476188ad92a1ce675cbbbfee06389350964b3225e38288b16bcf6cb98560626643d";
+        let bytes: Vec<u8> =
+            (0..hex.len()).step_by(2).map(|i| u8::from_str_radix(&hex[i..i + 2], 16).unwrap()).collect();
+        let record = Key::derive(PASS, &[7; SALT_LEN]).unwrap().open("abc", &bytes).unwrap();
+        assert!(matches!(record.item, Some(Item::Account { ref alias, .. }) if alias == "Kerja é"));
+    }
+
     #[test]
     fn hapus_tidak_hidup_lagi() {
         let gone = Record { id: "a".into(), updated_at_ms: 3, item: None };
