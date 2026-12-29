@@ -144,6 +144,6 @@
 /* Label jalur: menyala bila lewat VPN. */
 .net { display: inline-flex; align-items: center; gap: 6px; width: fit-content; padding: 2px 9px; border-radius: 99px; font-size: .76rem; font-weight: 700; background: var(--well); color: var(--soft); }
 .net i { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
-.net.on { background: #0c3f31; color: #8df5d2; }
-.net.on i { background: #5ff0bf; box-shadow: 0 0 8px 2px #5ff0bf; }
+.net.on { background: #0f2470; color: #a9d8ff; }
+.net.on i { background: #38c6ff; box-shadow: 0 0 8px 2px #38c6ff; }
 .room > .net:not(.on) { background: color-mix(in srgb, var(--surface) 62%, transparent); color: var(--ink); }

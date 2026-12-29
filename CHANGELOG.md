@@ -4,6 +4,18 @@ Semua perubahan penting Muse Workspace dicatat di sini. Susunannya mengikuti [Ke
 
 ## Belum dirilis
 
+## Android 0.1.0-beta13 - 2026-12-29
+
+- Tema biru dan logo MuseFarm di dalam aplikasi.
+- Kunci aplikasi dengan sidik jari atau PIN HP; tangkapan layar diblokir saat kunci aktif.
+- Sinkronisasi antar-device terenkripsi, dengan tombol Sinkronkan sekarang.
+- Smart Group ikut tersinkron. Perbarui semua device sebelum memakainya, karena versi lama akan menghapus grup dari cloud.
+
+## [0.7.1] - 2026-12-29
+
+- Tema biru dan logo MuseFarm di seluruh tampilan.
+- Tombol Sinkronkan sekarang serta jumlah akun dan sesi tersimpan.
+- Grup ikut tersinkron (tanpa agen dan riwayat obrolan). Perbarui semua device sebelum memakainya, karena versi lama akan menghapus grup dari cloud.
 - Aplikasi berganti nama menjadi MuseFarm, dikembangkan dari Muse Workspace.
 - Katalog produk Premium dihapus.
 - APK Android dan installer Windows dibuat lewat GitHub Actions.

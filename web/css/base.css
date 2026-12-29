@@ -8,23 +8,23 @@
 @property --left { syntax: "<percentage>"; inherits: true; initial-value: 0%; }
 :root {
   color-scheme: light dark;
-  --ink: light-dark(#14231d, #eef6f1);
-  --soft: light-dark(#35483f, #cfddd5);
-  --muted: light-dark(#54675d, #a2b9ae);
-  --page: light-dark(#f1f5f0, #13211c);
-  --surface: light-dark(#fff, #1b2c25);
-  --well: light-dark(#e4ebe4, #263b33);
-  --line: light-dark(#d5dfd6, #30493f);
-  --accent: light-dark(#0f6650, #86e3c4);
-  --tint: light-dark(#cfeedf, #204a3d);
-  --action: light-dark(#0f6650, #86e3c4);
-  --on-action: light-dark(#fff, #06281e);
+  --ink: light-dark(#0f1a3d, #edf1ff);
+  --soft: light-dark(#2c3860, #cdd6f5);
+  --muted: light-dark(#53608a, #9eaad4);
+  --page: light-dark(#eef2fc, #0c1230);
+  --surface: light-dark(#fff, #141c44);
+  --well: light-dark(#e2e8f8, #1e2857);
+  --line: light-dark(#d3dbf0, #2b3670);
+  --accent: light-dark(#1b55d9, #7db1ff);
+  --tint: light-dark(#d6e4ff, #1e3a7a);
+  --action: light-dark(#1b55d9, #7db1ff);
+  --on-action: light-dark(#fff, #06102e);
   --green: light-dark(#0b7355, #6be5bd);
   --warning: light-dark(#8a4b00, #ffc978);
   --danger: light-dark(#b3263f, #ff98a6);
   --signal: light-dark(#b83c0f, #ff9d6b);
   --call: #ff9360; --on-call: #351404;
-  --shell: light-dark(#0f4a3a, #0a3b2e); --shell-ink: #c0e2d4; --shell-on: rgb(255 255 255 / .1);
+  --shell: light-dark(#0f2470, #070d2a); --shell-ink: #bccaf6; --shell-on: rgb(255 255 255 / .1);
   --ease: cubic-bezier(.23,1,.32,1);
   --spring: linear(0, .36 9%, .84 20%, 1.06 30%, 1.09 37%, 1.03 52%, .99 68%, 1);
   --panel: clamp(300px, 23vw, 350px);
@@ -69,7 +69,7 @@ p { overflow-wrap: anywhere; text-wrap: pretty; }
 [hidden], .error:empty, .chips:empty { display: none !important; }
 .sr, .symbols { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .icon { width: 18px; height: 18px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
-.mark { width: 36px; height: 36px; color: var(--signal); flex: none; }
+.mark { width: 36px; height: 36px; border-radius: 24%; object-fit: cover; flex: none; }
 .meta, .blank { color: var(--muted); font-size: .92rem; }
 .blank { padding: 32px 16px; text-align: center; }
 .error { color: var(--danger); margin-top: 12px; }

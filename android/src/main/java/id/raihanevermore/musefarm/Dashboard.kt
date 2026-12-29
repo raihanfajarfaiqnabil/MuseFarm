@@ -6,6 +6,7 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.*
 import android.content.Context
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
 import android.content.SharedPreferences
 import android.text.format.DateUtils
 import androidx.activity.compose.BackHandler
@@ -152,6 +153,7 @@ fun ColumnScope.Dashboard(ids: List<String>, prefs: SharedPreferences, multi: Bo
             Text("Pengaturan", Modifier.padding(6.dp, 4.dp, 6.dp, 14.dp), style = t.headlineSmall)
             Section("Tema", 0) { ThemePicker(prefs, dark) }
             Section("Jalur umum", 1) { VpnSettings() }
+            Section("Keamanan", 2) { AppLockSetting(prefs) }
             Section("Chat", 2) {
                 AutoPipSetting(prefs)
                 AutoApproveSetting(prefs)
@@ -166,6 +168,7 @@ fun ColumnScope.Dashboard(ids: List<String>, prefs: SharedPreferences, multi: Bo
         }
     } else {
         Row(Modifier.padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically) {
+            Image(painterResource(R.drawable.logo), null, Modifier.padding(end = 10.dp).size(36.dp).clip(corners.small))
             Text("Akun", style = t.headlineSmall)
             Text("  " + ids.size, Modifier.weight(1f), color = c.onSurfaceVariant)
             if (usable.isNotEmpty()) IconButton(onClick = {

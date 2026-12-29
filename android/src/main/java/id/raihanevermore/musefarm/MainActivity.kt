@@ -67,6 +67,16 @@ class MainActivity : ComponentActivity() {
         readTarget(intent)
     }
 
+    override fun onStop() {
+        super.onStop()
+        AppLock.left()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        AppLock.returned(getSharedPreferences("workspace", MODE_PRIVATE))
+    }
+
     override fun onResume() {
         super.onResume()
         resumed = true
@@ -100,6 +110,8 @@ class MainActivity : ComponentActivity() {
         prefs.cleanRemovedProfiles()
         MuseVpn.init(applicationContext)
         Sync.load(applicationContext)
+        AppLock.start(prefs)
+        shield(window, prefs.getBoolean("app-lock", false))
         Routes.init(applicationContext, prefs)
         palette = prefs.getString("palette", "").orEmpty()
         darkMode = prefs.getBoolean("dark", true)
@@ -108,7 +120,8 @@ class MainActivity : ComponentActivity() {
             val colors = themeColors(night)
             MaterialTheme(colors, corners, lettering) {
                 Surface(Modifier.fillMaxSize(), color = shell(night), contentColor = colors.onBackground) {
-                    Column(Modifier.safeDrawingPadding().imePadding()) { Workspace(prefs, night, resumed, openTarget, { openTarget = null }) {
+                    if (AppLock.locked) LockScreen()
+                    else Column(Modifier.safeDrawingPadding().imePadding()) { Workspace(prefs, night, resumed, openTarget, { openTarget = null }) {
                         // Tombol terang/gelap kembali ke warna bawaan.
                         chooseTheme(prefs, "", !night)
                     } }

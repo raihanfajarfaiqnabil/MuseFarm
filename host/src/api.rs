@@ -401,6 +401,7 @@ pub fn router<E: Engine>(app: Arc<App<E>>) -> Router {
         .route("/devices/{id}", delete(remove_device))
         .route("/backup", post(make_backup))
         .route("/sync", get(sync_status).post(sync_connect).delete(sync_disconnect))
+        .route("/sync/now", post(sync_now))
         .route("/restore", post(restore).layer(DefaultBodyLimit::max(32 * 1024 * 1024)))
         .fallback(|| async { Failure::not_found() })
         .layer(middleware::from_fn_with_state(app.clone(), require_device::<E>))
@@ -466,7 +467,7 @@ async fn require_device<E: Engine>(State(app): Shared<E>, mut request: Request, 
     let path = request.uri().path();
     let sensitive = matches!(
         path,
-        "/pairing" | "/backup" | "/restore" | "/sync" | "/agents" | "/skills/scan" | "/network"
+        "/pairing" | "/backup" | "/restore" | "/sync" | "/sync/now" | "/agents" | "/skills/scan" | "/network"
     );
     let account_vpn = path.starts_with("/accounts/") && path.contains("/network");
     if (sensitive || account_vpn || path.starts_with("/agents/") || path.starts_with("/network/")) && !local {
@@ -1791,6 +1792,12 @@ async fn sync_connect<E: Engine>(State(app): Shared<E>, Json(body): Json<SyncBod
 async fn sync_disconnect<E: Engine>(State(app): Shared<E>) -> Outcome {
     app.sync.disconnect().await.map_err(Failure::bad)?;
     done()
+}
+
+async fn sync_now<E: Engine>(State(app): Shared<E>) -> Json<cloud_sync::Status> {
+    app.sync.refresh_now().await;
+    cloud_sync::once(&app).await;
+    Json(app.sync.status())
 }
 
 async fn page(request: Request) -> Response {

@@ -44,7 +44,7 @@ $('auto-approve').onchange = guard(async () => {
 
 $('theme').value = localStorage.getItem('tema') ?? 'light dark';
 const systemDark = matchMedia('(prefers-color-scheme: dark)');
-const SWATCHES = { 'light dark': ['#0a3b2e', '#f1f5f0', '#86e3c4'], light: ['#0f4a3a', '#f1f5f0', '#0f6650'], dark: ['#0a3b2e', '#13211c', '#86e3c4'], nila: ['#12142a', '#20223f', '#5ee0b5'], meja: ['#14213d', '#eef1f7', '#ffcb57'] };
+const SWATCHES = { 'light dark': ['#070d2a', '#eef2fc', '#7db1ff'], light: ['#0f2470', '#eef2fc', '#1b55d9'], dark: ['#070d2a', '#0c1230', '#7db1ff'], nila: ['#12142a', '#20223f', '#5ee0b5'], meja: ['#14213d', '#eef1f7', '#ffcb57'] };
 $('theme-picks').replaceChildren(...[...$('theme').options].map((o) => {
   const preview = h('i');
   ['--a', '--b', '--c'].forEach((name, i) => preview.style.setProperty(name, SWATCHES[o.value][i]));
@@ -62,7 +62,7 @@ function applyTheme() {
   button.dataset.next = dark ? 'light' : 'dark';
   button.replaceChildren(icon(dark ? 'light' : 'dark'));
   button.ariaLabel = button.title = dark ? 'Gunakan tema terang' : 'Gunakan tema gelap';
-  document.querySelector('meta[name="theme-color"]').content = palette?.[1] ?? (dark ? '#0a3b2e' : '#0f4a3a');
+  document.querySelector('meta[name="theme-color"]').content = palette?.[1] ?? (dark ? '#070d2a' : '#0f2470');
 }
 systemDark.addEventListener('change', applyTheme);
 $('change-theme').onclick = () => {
@@ -293,19 +293,31 @@ async function refreshSync() {
   const sync = await api('GET', '/sync');
   $('sync-connect').hidden = sync.linked && sync.error !== 'login_cloud_berakhir';
   $('sync-disconnect').hidden = !sync.linked;
+  $('sync-now').hidden = !sync.linked;
   $('sync-status').textContent = !sync.linked ? 'Belum tersambung.' : [
     `Tersambung sebagai ${sync.email}.`,
     sync.error ? ERRORS[sync.error] ?? sync.error : sync.last_ok_ms ? `Terakhir sinkron ${new Date(sync.last_ok_ms).toLocaleTimeString('id-ID')}.` : 'Menunggu sinkron pertama…',
+    `${sync.accounts} akun tersinkron, ${sync.sessions} sesi login tersimpan.`,
   ].join(' ');
   // Muat ulang daftar setelah ada perubahan dari device lain.
   if (syncApplied !== null && sync.applied !== syncApplied) {
     Object.assign(state, await api('GET', '/state'));
     renderAccounts();
+    renderGroups();
     renderSkills();
     renderPrompts();
   }
   syncApplied = sync.applied;
 }
+$('sync-now').onclick = guard(async () => {
+  $('sync-now').disabled = true;
+  try {
+    await api('POST', '/sync/now');
+    await refreshSync();
+  } finally {
+    $('sync-now').disabled = false;
+  }
+});
 $('sync-disconnect').onclick = () => ask({
   title: 'Putuskan sinkronisasi?', ok: 'Putuskan', danger: true,
   body: [h('p', { textContent: 'Data di laptop ini dan di cloud tetap ada, tetapi tidak lagi disamakan.' })],

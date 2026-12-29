@@ -9,7 +9,7 @@ use crate::{
 use muse_cloud::{ledger::Ledger, Cloud, CloudError, Session};
 use muse_core::{
     backup::SavedCookie,
-    model::{Account, Data},
+    model::{Account, Data, Group},
     sync::{Item, Key, Record, SyncError},
 };
 use serde::{Deserialize, Serialize};
@@ -44,6 +44,20 @@ pub struct Status {
     pub error: Option<&'static str>,
     /// Bertambah tiap ada perubahan dari device lain, agar tampilan dimuat ulang.
     pub applied: u64,
+    /// Akun yang ikut tersinkron dan yang sesi loginnya sudah tersimpan.
+    pub accounts: usize,
+    pub sessions: usize,
+}
+
+fn count(ledger: &Ledger) -> (usize, usize) {
+    let (mut accounts, mut sessions) = (0, 0);
+    for record in ledger.records() {
+        if let Some(Item::Account { cookies, .. }) = record.item {
+            accounts += 1;
+            sessions += usize::from(!cookies.is_empty());
+        }
+    }
+    (accounts, sessions)
 }
 
 struct Live {
@@ -81,12 +95,15 @@ pub fn code(error: &CloudError) -> &'static str {
 impl Syncer {
     pub fn load(path: PathBuf) -> Self {
         let saved: Option<Saved> = fs::read(&path).ok().and_then(|b| serde_json::from_slice(&b).ok());
-        let ledger = saved
+        let ledger: Ledger = saved
             .as_ref()
             .and_then(|s| dpapi::open(&s.ledger))
             .and_then(|json| serde_json::from_str(&json).ok())
             .unwrap_or_default();
+        let (accounts, sessions) = count(&ledger);
         let status = Status {
+            accounts,
+            sessions,
             linked: saved.is_some(),
             email: saved.as_ref().map(|s| s.email.clone()).unwrap_or_default(),
             ..Default::default()
@@ -101,6 +118,15 @@ impl Syncer {
 
     pub fn status(&self) -> Status {
         self.status.lock().unwrap().clone()
+    }
+
+    /// Cookie dibaca ulang pada putaran berikutnya, tanpa menunggu 15 menit.
+    pub async fn refresh_now(&self) {
+        let mut link = self.link.lock().await;
+        link.cookies.clear();
+        if let Some(live) = link.live.as_mut() {
+            live.pending = true;
+        }
     }
 
     pub async fn connect(
@@ -186,7 +212,9 @@ impl Syncer {
         if !live.pending && rev == live.rev {
             return Ok(true);
         }
-        let incoming = self.cloud.sync(&live.session, &live.key, &records).await.map_err(|e| code(&e))?;
+        let mut incoming = self.cloud.sync(&live.session, &live.key, &records).await.map_err(|e| code(&e))?;
+        // Anggota grup harus sudah ada sebelum grupnya diterapkan.
+        incoming.sort_by_key(|r| r.id.starts_with("group-"));
         let (mut applied, mut failed) = (0, false);
         for record in incoming {
             match apply(app, &mut link, record).await {
@@ -200,10 +228,31 @@ impl Syncer {
             live.pending = failed;
             live.rev = rev;
         }
-        self.status.lock().unwrap().applied += applied;
+        {
+            let mut status = self.status.lock().unwrap();
+            status.applied += applied;
+            (status.accounts, status.sessions) = count(&link.ledger);
+        }
         self.persist(&mut link)?;
         Ok(true)
     }
+}
+
+/// Grup dari HP sudah berawalan `group-`; grup buatan laptop diberi awalan itu
+/// agar HP mengenalinya.
+fn group_record(id: &str) -> String {
+    if id.starts_with("group-") {
+        id.into()
+    } else {
+        format!("group-{id}")
+    }
+}
+
+/// Agen hanya ada di laptop, jadi tidak ikut dikirim. Grup perlu dua akun Muse.
+fn shared_group(data: &Data, group: &Group) -> Option<(String, Item)> {
+    let members: Vec<String> =
+        group.members.iter().filter(|m| !data.agents.iter().any(|a| a.id == **m)).cloned().collect();
+    (members.len() >= 2).then(|| (group_record(&group.id), Item::Group { name: group.name.clone(), members }))
 }
 
 async fn gather<E: Engine>(
@@ -211,7 +260,7 @@ async fn gather<E: Engine>(
     cache: &mut HashMap<String, (Instant, Vec<SavedCookie>)>,
 ) -> Vec<(String, Item)> {
     let data: Data = app.snapshot();
-    let mut out = Vec::new();
+    let mut out: Vec<(String, Item)> = data.groups.iter().filter_map(|g| shared_group(&data, g)).collect();
     for account in data.accounts {
         let mut cookies = Vec::new();
         if account.logged_in == Some(true) {
@@ -245,7 +294,11 @@ async fn apply<E: Engine>(app: &App<E>, link: &mut Link, record: Record) -> Resu
                 app.delete_account(&id).await.map_err(drop)?;
                 link.cookies.remove(&id);
             } else {
+                if busy(app, &id) {
+                    return Err(());
+                }
                 app.update(|d| {
+                    d.groups.retain(|g| group_record(&g.id) != id);
                     d.skills.retain(|s| s.id != id);
                     d.prompts.retain(|p| p.id != id);
                     Ok(())
@@ -298,23 +351,50 @@ async fn apply<E: Engine>(app: &App<E>, link: &mut Link, record: Record) -> Resu
             })
             .map_err(drop)?;
         }
-        // Grup belum disinkronkan.
-        Some(Item::Group { .. }) => {}
+        Some(Item::Group { name, members }) => {
+            if busy(app, &id) {
+                return Err(());
+            }
+            app.update(|d| {
+                if !d.groups.iter().any(|g| group_record(&g.id) == id) {
+                    d.groups.push(Group { id: id.clone(), ..Default::default() });
+                }
+                let agents: Vec<String> = d.agents.iter().map(|a| a.id.clone()).collect();
+                for g in d.groups.iter_mut().filter(|g| group_record(&g.id) == id) {
+                    let local = g.members.iter().filter(|m| agents.contains(m)).cloned();
+                    g.members = members.iter().cloned().chain(local).collect();
+                    g.name.clone_from(name);
+                }
+                Ok(())
+            })
+            .map_err(drop)?;
+        }
     }
     link.ledger.applied(record, &read_back);
     Ok(())
+}
+
+/// Grup yang sedang menjawab diubah pada putaran berikutnya.
+fn busy<E: Engine>(app: &App<E>, record: &str) -> bool {
+    let running = app.running.lock().unwrap();
+    running.iter().any(|(id, task)| group_record(id) == record && !task.is_finished())
+}
+
+/// Satu putaran sekarang juga, hasilnya dicatat di status.
+pub async fn once<E: Engine>(app: &App<E>) {
+    let result = app.sync.cycle(app).await;
+    let mut status = app.sync.status.lock().unwrap();
+    match result {
+        Ok(true) => (status.last_ok_ms, status.error) = (now_ms(), None),
+        Ok(false) => {}
+        Err(code) => status.error = Some(code),
+    }
 }
 
 /// Berjalan selama aplikasi hidup.
 pub async fn run<E: Engine>(app: Arc<App<E>>) {
     loop {
         tokio::time::sleep(EVERY).await;
-        let result = app.sync.cycle(&app).await;
-        let mut status = app.sync.status.lock().unwrap();
-        match result {
-            Ok(true) => (status.last_ok_ms, status.error) = (now_ms(), None),
-            Ok(false) => {}
-            Err(code) => status.error = Some(code),
-        }
+        once(&app).await;
     }
 }

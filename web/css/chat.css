@@ -106,7 +106,7 @@
 #live-status:empty + #type { opacity: .8; }
 #welcome, .no-account > :not(#welcome) { display: none; }
 .no-account #welcome { display: flex; }
-#welcome .mark { width: 60px; height: 60px; }
+#welcome .mark { width: 96px; height: 96px; }
 #welcome h2, .empty-chat h3 { font-size: 1.9rem; text-wrap: balance; letter-spacing: -.035em; }
 #welcome p { color: var(--muted); max-width: 42ch; }
 #welcome button { margin-top: 10px; min-height: 44px; }

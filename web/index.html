@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-  <meta name="theme-color" content="#222622">
+  <meta name="theme-color" content="#0f2470">
   <title>MuseFarm</title>
   <link rel="preload" href="/fonts/jakarta.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="manifest" href="/manifest.webmanifest">
@@ -13,13 +13,8 @@
   <script src="/app.js" type="module"></script>
 </head>
 <body data-screen="muat">
-  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
-    <symbol id="mark" viewBox="0 0 40 40">
-      <path d="M4 31V15l7-6v22zm12 0V9l7-5v27zm12 0V15l7-6v22z" fill="currentColor"/>
-    </symbol>
-  </svg>
   <main class="gate" id="gate">
-    <svg class="mark" aria-hidden="true"><use href="#mark"/></svg>
+    <img class="mark" src="/icon-192.png" alt="">
     <h1>MuseFarm</h1>
     <p id="starting" role="status">Menghubungkan ke laptop…</p>
     <div id="offline">
@@ -37,9 +32,9 @@
 
   <div class="app" id="app">
     <div class="bar">
-      <svg class="mark rail-mark" aria-hidden="true"><use href="#mark"/></svg>
+      <img class="mark rail-mark" src="/icon-192.png" alt="">
       <div class="brand">
-        <svg class="mark" aria-hidden="true"><use href="#mark"/></svg>
+        <img class="mark" src="/icon-192.png" alt="">
         <h1>Muse<span>Farm</span></h1>
       </div>
       <nav aria-label="Menu utama">
@@ -117,7 +112,7 @@
         </div>
       </header>
       <div id="welcome">
-        <svg class="mark" aria-hidden="true"><use href="#mark"/></svg>
+        <img class="mark" src="/icon-192.png" alt="">
         <h2>Tambahkan akun pertama</h2>
         <p>Masuk ke Muse di jendela yang terbuka di laptop. Sesi setiap akun disimpan terpisah.</p>
         <button class="primary" id="first-account" data-icon="plus">Tambah akun</button>
@@ -254,10 +249,11 @@
       <div id="local-only">
         <section class="setting">
           <h3>Sinkronisasi antar-device</h3>
-          <p>Akun, sesi Muse, skill, dan prompt disamakan antar-device lewat akun Google Anda. Isinya dienkripsi dengan kata sandi sinkronisasi sebelum dikirim.</p>
+          <p>Akun, sesi Muse, grup, skill, dan prompt disamakan antar-device lewat akun Google Anda. Isinya dienkripsi dengan kata sandi sinkronisasi sebelum dikirim.</p>
           <p id="sync-status" role="status"></p>
           <div class="row">
             <a class="button" id="sync-connect" href="/masuk">Masuk dengan Google</a>
+            <button id="sync-now" data-icon="refresh" hidden>Sinkronkan sekarang</button>
             <button id="sync-disconnect" hidden>Putuskan</button>
           </div>
         </section>

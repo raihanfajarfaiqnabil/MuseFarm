@@ -1,6 +1,6 @@
 /* Layar masuk dan sambungan terputus */
 .gate { display: grid; width: min(calc(100% - 32px), 440px); height: max-content; margin: max(24px, 14dvh) auto; padding: 34px; align-content: center; gap: 16px; border-radius: 26px; background: var(--page); }
-.gate .mark { width: 54px; height: 54px; }
+.gate .mark { width: 88px; height: 88px; }
 .gate h1 { font-size: 2rem; }
 .gate p { color: var(--soft); }
 #code { font-size: 23px; letter-spacing: .18em; text-align: center; text-transform: uppercase; }
@@ -13,7 +13,7 @@ body:not([data-screen=muat]) #starting { display: none; }
 [data-screen=siap] .app { display: grid; }
 .bar { display: contents; }
 .brand { display: none; }
-.rail-mark { grid-area: 1 / 1; place-self: center; width: 38px; height: 38px; color: var(--call); }
+.rail-mark { grid-area: 1 / 1; place-self: center; width: 38px; height: 38px; }
 nav, .tools { flex-direction: column; color: var(--shell-ink); }
 nav { position: relative; grid-area: 2 / 1; display: flex; align-items: center; gap: 4px; padding: 8px 0 114px; overflow: hidden auto; }
 /* Penanda menu aktif menyatu dengan lembar isi dan meluncur saat berpindah. */
@@ -25,7 +25,7 @@ nav button, .tools button {
 nav button:enabled:hover, .tools button:enabled:hover { color: #fff; background: var(--shell-on); }
 nav .icon, .tools .icon { width: 22px; height: 22px; }
 nav button[aria-current], nav button[aria-current]:enabled:hover { background: transparent; color: var(--ink); font-weight: 800; }
-nav button[aria-current] .icon { color: var(--signal); stroke-width: 2.2; }
+nav button[aria-current] .icon { color: var(--accent); stroke-width: 2.2; }
 nav button:focus-visible, .tools button:focus-visible { outline-color: var(--call); outline-offset: -3px; }
 .tools { grid-area: 2 / 1; align-self: end; padding-bottom: 6px; gap: 2px; z-index: 1; background: var(--shell); }
 .tools button { align-self: center; width: 46px; min-height: 44px; border-radius: 14px; }
@@ -58,7 +58,7 @@ body:not([data-tab=chat]) #fold { display: none; }
   .brand { gap: 9px; padding-right: 0; color: #fff; }
   .brand h1 { font-size: 1.2rem; white-space: nowrap; }
   .brand h1 span { font-weight: 500; }
-  .brand .mark { width: 28px; color: var(--call); }
+  .brand .mark { width: 28px; height: 28px; }
   .tools { justify-self: end; justify-content: center; padding-inline: 0 10px; }
   nav { grid-area: 3 / 1; flex-direction: row; gap: 0; padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); overflow: hidden; }
   nav::before { top: 6px; left: 0; right: auto; width: var(--at-w, 60px); height: 52px; translate: var(--at-x, 4px) 0; border-radius: 16px; background: var(--shell-on); }

@@ -42,9 +42,9 @@ internal val onCall = Color(0xFF351404)
 internal fun shell(night: Boolean) = when (palette) {
     "nila" -> Color(0xFF12142A)
     "meja" -> Color(0xFF14213D)
-    else -> if (night) Color(0xFF0A3B2E) else Color(0xFF0F4A3A)
+    else -> if (night) Color(0xFF070D2A) else Color(0xFF0F2470)
 }
-internal val shellInk get() = if (palette.isEmpty()) Color(0xFFC0E2D4) else Color(0xFFC4CBE0)
+internal val shellInk get() = if (palette.isEmpty()) Color(0xFFBCCAF6) else Color(0xFFC4CBE0)
 
 internal fun themeColors(night: Boolean) = when {
     palette == "nila" -> darkColorScheme(
@@ -66,23 +66,23 @@ internal fun themeColors(night: Boolean) = when {
         surfaceContainerHigh = Color.White, surfaceContainerHighest = Color(0xFFE0E6F2),
         outlineVariant = Color(0xFFD0D7E8), error = Color(0xFFB02A43))
     night -> darkColorScheme(
-        primary = Color(0xFF86E3C4), onPrimary = Color(0xFF06281E), secondary = Color(0xFF86E3C4),
-        primaryContainer = Color(0xFF204A3D), onPrimaryContainer = Color(0xFFEEF6F1),
-        secondaryContainer = Color(0xFF204A3D), onSecondaryContainer = Color(0xFFEEF6F1),
-        background = Color(0xFF13211C), onBackground = Color(0xFFEEF6F1),
-        surface = Color(0xFF1B2C25), onSurface = Color(0xFFEEF6F1), onSurfaceVariant = Color(0xFFA2B9AE),
-        surfaceVariant = Color(0xFF263B33), surfaceContainerLow = Color(0xFF1B2C25), surfaceContainer = Color(0xFF1B2C25),
-        surfaceContainerHigh = Color(0xFF1B2C25), surfaceContainerHighest = Color(0xFF263B33),
-        outline = Color(0xFF7D978B), outlineVariant = Color(0xFF30493F), error = Color(0xFFFF98A6))
+        primary = Color(0xFF7DB1FF), onPrimary = Color(0xFF06102E), secondary = Color(0xFF7DB1FF),
+        primaryContainer = Color(0xFF1E3A7A), onPrimaryContainer = Color(0xFFEDF1FF),
+        secondaryContainer = Color(0xFF1E3A7A), onSecondaryContainer = Color(0xFFEDF1FF),
+        background = Color(0xFF0C1230), onBackground = Color(0xFFEDF1FF),
+        surface = Color(0xFF141C44), onSurface = Color(0xFFEDF1FF), onSurfaceVariant = Color(0xFF9EAAD4),
+        surfaceVariant = Color(0xFF1E2857), surfaceContainerLow = Color(0xFF141C44), surfaceContainer = Color(0xFF141C44),
+        surfaceContainerHigh = Color(0xFF141C44), surfaceContainerHighest = Color(0xFF1E2857),
+        outline = Color(0xFF7481B5), outlineVariant = Color(0xFF2B3670), error = Color(0xFFFF98A6))
     else -> lightColorScheme(
-        primary = Color(0xFF0F6650), onPrimary = Color.White, secondary = Color(0xFF0F6650),
-        primaryContainer = Color(0xFFCFEEDF), onPrimaryContainer = Color(0xFF14231D),
-        secondaryContainer = Color(0xFFCFEEDF), onSecondaryContainer = Color(0xFF14231D),
-        background = Color(0xFFF1F5F0), onBackground = Color(0xFF14231D),
-        surface = Color.White, onSurface = Color(0xFF14231D), onSurfaceVariant = Color(0xFF54675D),
-        surfaceVariant = Color(0xFFE4EBE4), surfaceContainerLow = Color.White, surfaceContainer = Color.White,
-        surfaceContainerHigh = Color.White, surfaceContainerHighest = Color(0xFFE4EBE4),
-        outlineVariant = Color(0xFFD5DFD6), error = Color(0xFFB3263F))
+        primary = Color(0xFF1B55D9), onPrimary = Color.White, secondary = Color(0xFF1B55D9),
+        primaryContainer = Color(0xFFD6E4FF), onPrimaryContainer = Color(0xFF0F1A3D),
+        secondaryContainer = Color(0xFFD6E4FF), onSecondaryContainer = Color(0xFF0F1A3D),
+        background = Color(0xFFEEF2FC), onBackground = Color(0xFF0F1A3D),
+        surface = Color.White, onSurface = Color(0xFF0F1A3D), onSurfaceVariant = Color(0xFF53608A),
+        surfaceVariant = Color(0xFFE2E8F8), surfaceContainerLow = Color.White, surfaceContainer = Color.White,
+        surfaceContainerHigh = Color.White, surfaceContainerHighest = Color(0xFFE2E8F8),
+        outlineVariant = Color(0xFFD3DBF0), error = Color(0xFFB3263F))
 }
 
 internal val lettering = Typography().run {
@@ -208,7 +208,7 @@ internal fun Section(title: String, index: Int, content: @Composable ColumnScope
 @Composable
 internal fun ThemePicker(prefs: SharedPreferences, night: Boolean) {
     val choices = listOf(
-        listOf("Terang", 0xFF0F4A3A, 0xFFF1F5F0, 0xFF0F6650), listOf("Gelap", 0xFF0A3B2E, 0xFF13211C, 0xFF86E3C4),
+        listOf("Terang", 0xFF0F2470, 0xFFEEF2FC, 0xFF1B55D9), listOf("Gelap", 0xFF070D2A, 0xFF0C1230, 0xFF7DB1FF),
         listOf("Nila", 0xFF12142A, 0xFF20223F, 0xFF5EE0B5), listOf("Meja", 0xFF14213D, 0xFFEEF1F7, 0xFFFFCB57))
     val c = MaterialTheme.colorScheme
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

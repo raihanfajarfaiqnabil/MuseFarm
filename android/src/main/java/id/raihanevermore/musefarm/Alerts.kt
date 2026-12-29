@@ -30,7 +30,7 @@ fun alert(context: Context, message: String, target: String? = null) {
         intent.data = Uri.Builder().scheme("musefarm").authority("activity").appendPath(target).build()
     }
     val open = PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_IMMUTABLE)
-    val notification = Notification.Builder(context, CHANNEL).setSmallIcon(R.drawable.logo)
+    val notification = Notification.Builder(context, CHANNEL).setSmallIcon(R.drawable.ic_notify)
         .setContentTitle("MuseFarm").setContentText(message).setAutoCancel(true)
         .setContentIntent(open).setVisibility(Notification.VISIBILITY_PRIVATE).build()
     if (Build.VERSION.SDK_INT < 33 || context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) ==

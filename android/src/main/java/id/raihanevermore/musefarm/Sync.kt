@@ -96,6 +96,24 @@ internal object Sync {
     private var live: Live? = null
     private val cookieCache = HashMap<String, Pair<Long, JSONArray>>()
 
+    /** Jumlah akun tersinkron dan yang sesi loginnya sudah tersimpan. */
+    var counts by mutableStateOf(0 to 0)
+        private set
+
+    private fun count() {
+        val accounts = ledger.records().mapNotNull { it.item }.filter { it.optString("kind") == "account" }
+        counts = accounts.size to accounts.count { (it.optJSONArray("cookies")?.length() ?: 0) > 0 }
+    }
+
+    /** Baca ulang cookie sekarang, tanpa menunggu jeda 15 menit. */
+    suspend fun now(context: Context, prefs: SharedPreferences, drafts: Drafts) {
+        mutex.withLock {
+            cookieCache.clear()
+            live?.pending = true
+        }
+        cycle(context, prefs, drafts)
+    }
+
     private fun store(context: Context) = context.getSharedPreferences("sync", Context.MODE_PRIVATE)
 
     fun load(context: Context) {
@@ -104,6 +122,7 @@ internal object Sync {
         email = saved.getString("email", null) ?: return
         ledger = saved.getString("ledger", null)?.let(SyncVault::open)
             ?.let { runCatching { SyncLedger.fromJson(it) }.getOrNull() } ?: SyncLedger()
+        count()
     }
 
     private fun persist(context: Context) {
@@ -142,6 +161,7 @@ internal object Sync {
         ledger = SyncLedger()
         live = null
         cookieCache.clear()
+        count()
         email = null
         lastOk = 0
         error = ""
@@ -158,7 +178,8 @@ internal object Sync {
             if (now.pending || rev != now.rev) {
                 val incoming = withContext(Dispatchers.IO) { cloud.sync(now.session, now.key, records) }
                 var failed = false
-                for (record in incoming) {
+                // Anggota grup harus sudah ada sebelum grupnya diterapkan.
+                for (record in incoming.sortedBy { it.id.startsWith("group-") }) {
                     try {
                         apply(prefs, drafts, record)
                         applied++
@@ -170,6 +191,7 @@ internal object Sync {
                 now.pending = failed
                 now.rev = rev
                 persist(context)
+                count()
             }
             lastOk = System.currentTimeMillis()
             error = ""
@@ -231,6 +253,15 @@ internal object Sync {
             out += id to JSONObject().put("kind", "account").put("alias", account.name)
                 .put("tags", tags).put("pinned", account.pinned).put("cookies", cookies)
         }
+        for ((key, value) in prefs.all) {
+            if (!key.startsWith("group-") || value !is String) continue
+            val row = JSONArray(value)
+            val members = (1 until row.length()).map { row.getString(it) }
+            // Profil bawaan tidak ada di device lain.
+            if (members.size < 2 || "default" in members) continue
+            out += key to JSONObject().put("kind", "group").put("name", row.getString(0))
+                .put("members", JSONArray(members))
+        }
         for (entry in prefs.entries()) {
             out += entry.id to JSONObject().put("kind", if (entry.skill) "skill" else "prompt")
                 .put("id", entry.id).put("name", entry.name).apply {
@@ -251,7 +282,8 @@ internal object Sync {
                     prefs.removeAccount(id, drafts)
                     cookieCache.remove(id)
                     renewed = renewed + id
-                } else prefs.edit().remove("entry-$id").apply()
+                } else if (id.startsWith("group-")) prefs.edit().removeGroup(id).apply()
+                else prefs.edit().remove("entry-$id").apply()
             }
             "account" -> {
                 if (id == "default") return
@@ -285,7 +317,12 @@ internal object Sync {
             "skill" -> prefs.saveEntry(Entry(true, item.getString("name"), item.getString("content"),
                 item.getString("description"), id))
             "prompt" -> prefs.saveEntry(Entry(false, item.getString("name"), item.getString("text"), "", id))
-            // Grup belum disinkronkan.
+            "group" -> {
+                val members = item.getJSONArray("members")
+                val row = JSONArray().put(item.getString("name"))
+                for (i in 0 until members.length()) row.put(members.getString(i))
+                prefs.edit().putString(id, row.toString()).apply()
+            }
         }
         ledger.applied(record, readBack)
     }
@@ -324,7 +361,15 @@ internal fun SyncSettings() {
         Text(email, style = type.bodyLarge)
         Text(if (Sync.lastOk == 0L) "Menunggu sinkron pertama…"
             else "Terakhir sinkron " + DateUtils.getRelativeTimeSpanString(Sync.lastOk), style = type.bodySmall)
-        TextButton({ run { Sync.disconnect(context) } }, enabled = !busy) { Text("Putuskan") }
+        Text("${Sync.counts.first} akun tersinkron · ${Sync.counts.second} sesi login tersimpan", style = type.bodySmall)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            val activity = context as MainActivity
+            val prefs = context.getSharedPreferences("workspace", Context.MODE_PRIVATE)
+            Button({ run { Sync.now(context.applicationContext, prefs, activity.drafts) } }, enabled = !busy) {
+                Text("Sinkronkan sekarang")
+            }
+            TextButton({ run { Sync.disconnect(context) } }, enabled = !busy) { Text("Putuskan") }
+        }
     }
     if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
     val problem = failure.ifEmpty { Sync.error }
