@@ -45,7 +45,7 @@ private const val COOKIES_FOR = 15 * 60_000L
 private const val SESSION_FOR = 45 * 60_000L
 
 /** Menyegel rahasia dengan kunci yang tidak bisa keluar dari HP ini. */
-private object Vault {
+private object SyncVault {
     private const val ALIAS = "musefarm-sync"
 
     private fun key(): SecretKey {
@@ -102,12 +102,12 @@ internal object Sync {
         if (email != null) return
         val saved = store(context)
         email = saved.getString("email", null) ?: return
-        ledger = saved.getString("ledger", null)?.let(Vault::open)
+        ledger = saved.getString("ledger", null)?.let(SyncVault::open)
             ?.let { runCatching { SyncLedger.fromJson(it) }.getOrNull() } ?: SyncLedger()
     }
 
     private fun persist(context: Context) {
-        check(store(context).edit().putString("ledger", Vault.seal(ledger.toJson())).commit())
+        check(store(context).edit().putString("ledger", SyncVault.seal(ledger.toJson())).commit())
     }
 
     /** `context` harus Activity, karena Google menampilkan pilihan akun. */
@@ -128,8 +128,8 @@ internal object Sync {
         cookieCache.clear()
         live = Live(session, System.currentTimeMillis(), key)
         check(store(context).edit().clear().putString("email", login.email)
-            .putString("refresh", Vault.seal(session.refreshToken))
-            .putString("passphrase", Vault.seal(passphrase)).commit())
+            .putString("refresh", SyncVault.seal(session.refreshToken))
+            .putString("passphrase", SyncVault.seal(passphrase)).commit())
         persist(context)
         lastOk = 0
         error = ""
@@ -190,14 +190,14 @@ internal object Sync {
         val time = System.currentTimeMillis()
         if (current != null && time - current.since < SESSION_FOR) return current
         val saved = store(context)
-        val refresh = checkNotNull(saved.getString("refresh", null)?.let(Vault::open)) { "Masuk lagi untuk sinkronisasi." }
-        val passphrase = checkNotNull(saved.getString("passphrase", null)?.let(Vault::open)) { "Masuk lagi untuk sinkronisasi." }
+        val refresh = checkNotNull(saved.getString("refresh", null)?.let(SyncVault::open)) { "Masuk lagi untuk sinkronisasi." }
+        val passphrase = checkNotNull(saved.getString("passphrase", null)?.let(SyncVault::open)) { "Masuk lagi untuk sinkronisasi." }
         val next = withContext(Dispatchers.IO) {
             val session = cloud.refresh(refresh)
             if (current != null) current.also { it.session = session; it.since = time }
             else Live(session, time, cloud.unlock(session, passphrase))
         }
-        saved.edit().putString("refresh", Vault.seal(next.session.refreshToken)).apply()
+        saved.edit().putString("refresh", SyncVault.seal(next.session.refreshToken)).apply()
         live = next
         return next
     }
