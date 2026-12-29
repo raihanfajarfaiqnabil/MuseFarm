@@ -1,5 +1,5 @@
-import { $, auth, collection, db, doc, el, getDoc, onAuthStateChanged, onSnapshot, rupiah,
-  serverTimestamp, setDoc, signIn, signOut } from './common.js';
+import { $, auth, collection, db, doc, el, getDoc, onAuthStateChanged, onSnapshot, pictures, rupiah,
+  serverTimestamp, setDoc, signIn, signOut, sized } from './common.js';
 
 // Google menolak login di dalam WebView, jadi pembelian dibuka di browser HP.
 const inApp = /; wv\)/.test(navigator.userAgent);
@@ -24,7 +24,38 @@ function card(p) {
     el('p', { className: 'soft', textContent: p.summary || '' }),
     el('div', { className: 'row' }, el('b', { textContent: have ? 'Sudah dibeli' : rupiah(p.price) }), button));
   button.onclick = () => (have ? open(p, box, button) : buy(p)).catch(fail);
+  const images = pictures(p);
+  if (images.length) {
+    const cover = el('img', { className: 'cover', src: sized(images[0], 800), alt: p.title, loading: 'lazy' });
+    cover.onclick = () => detail(p);
+    box.prepend(cover);
+  }
+  const look = el('button', { textContent: 'Lihat detail' });
+  look.onclick = () => detail(p);
+  button.before(look);
   return box;
+}
+
+function detail(p) {
+  const images = pictures(p);
+  const show = (url) => { $('detail-image').src = sized(url, 1200); };
+  $('detail-image').hidden = !images.length;
+  if (images.length) show(images[0]);
+  $('detail-image').alt = p.title;
+  $('detail-thumbs').replaceChildren(...(images.length > 1 ? images.map((url, i) => {
+    const thumb = el('img', { src: sized(url, 160), alt: `Gambar ${i + 1}` });
+    thumb.onclick = () => show(url);
+    return thumb;
+  }) : []));
+  $('detail-title').textContent = p.title;
+  $('detail-summary').textContent = p.summary || '';
+  $('detail-preview-box').hidden = !p.preview;
+  $('detail-preview').textContent = p.preview || '';
+  const have = owned.has(p.id);
+  $('detail-price').textContent = have ? 'Sudah dibeli' : rupiah(p.price);
+  $('detail-buy').hidden = have;
+  $('detail-buy').onclick = () => { $('detail').close(); buy(p).catch(fail); };
+  $('detail').showModal();
 }
 
 async function open(p, box, button) {
@@ -73,6 +104,7 @@ function fail(e) {
 }
 
 $('login').onclick = () => (auth.currentUser ? signOut(auth) : signIn()).catch(fail);
+$('detail-close').onclick = () => $('detail').close();
 $('pay-close').onclick = () => $('pay').close();
 onSnapshot(collection(db, 'products'), (snap) => {
   products = snap.docs.map((d) => ({ id: d.id, ...d.data() })).filter((p) => p.active !== false);

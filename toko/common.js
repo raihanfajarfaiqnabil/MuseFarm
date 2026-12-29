@@ -24,3 +24,26 @@ export function el(tag, props = {}, ...children) {
   node.append(...children);
   return node;
 }
+
+// Cloud name dan preset unsigned memang terlihat publik; batasi preset-nya di Cloudinary.
+const CLOUD = 'nwtv2889';
+const PRESET = 'evermore_upload';
+const HOSTED = `https://res.cloudinary.com/${CLOUD}/image/upload/`;
+
+/** Hanya gambar dari akun Cloudinary toko yang ditampilkan. */
+export const pictures = (p) => (Array.isArray(p.images) ? p.images : []).filter((u) => String(u).startsWith(HOSTED));
+export const sized = (url, width) => url.replace('/upload/', `/upload/f_auto,q_auto,c_limit,w_${width}/`);
+
+export async function upload(file) {
+  if (!file.type.startsWith('image/')) throw new Error(`${file.name} bukan gambar.`);
+  if (file.size > 5 * 1024 * 1024) throw new Error(`${file.name} lebih dari 5 MB.`);
+  const body = new FormData();
+  body.append('file', file);
+  body.append('upload_preset', PRESET);
+  const res = await fetch(`https://api.cloudinary.com/v1_1/${CLOUD}/image/upload`, { method: 'POST', body });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !String(data.secure_url).startsWith(HOSTED)) {
+    throw new Error(`Gagal mengunggah: ${data.error?.message ?? res.status}`);
+  }
+  return data.secure_url;
+}

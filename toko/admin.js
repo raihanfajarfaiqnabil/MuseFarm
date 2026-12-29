@@ -1,10 +1,33 @@
 import { $, auth, collection, db, doc, el, getDoc, limit, onAuthStateChanged, onSnapshot, orderBy, query,
-  rupiah, serverTimestamp, setDoc, signIn, signOut, writeBatch } from './common.js';
+  pictures, rupiah, serverTimestamp, setDoc, signIn, signOut, sized, upload,
+  writeBatch } from './common.js';
 
 const note = (text) => { $('note').textContent = text; };
 const fail = (e) => note(e.message || 'Gagal.');
 const empty = (text) => el('p', { className: 'soft', textContent: text });
 let editing = null;
+let images = [];
+
+function renderImages() {
+  $('thumbs').replaceChildren(...images.map((url, i) => {
+    const drop = el('button', { type: 'button', textContent: '×', title: 'Hapus gambar' });
+    drop.onclick = () => { images.splice(i, 1); renderImages(); };
+    return el('span', { className: 'thumb' }, el('img', { src: sized(url, 160), alt: `Gambar ${i + 1}` }), drop);
+  }));
+}
+
+$('files').onchange = async () => {
+  const files = [...$('files').files];
+  if (images.length + files.length > 5) { note('Maksimal 5 gambar.'); $('files').value = ''; return; }
+  $('save').disabled = true;
+  note('Mengunggah gambar…');
+  try {
+    for (const file of files) { images.push(await upload(file)); renderImages(); }
+    note('Gambar terunggah. Tekan Simpan.');
+  } catch (e) { fail(e); }
+  $('files').value = '';
+  $('save').disabled = false;
+};
 let stops = [];
 
 function button(text, action, primary) {
@@ -33,6 +56,9 @@ async function edit(id, p) {
   editing = id;
   $('title').value = p.title;
   $('summary').value = p.summary || '';
+  $('preview').value = p.preview || '';
+  images = pictures(p);
+  renderImages();
   $('price').value = p.price;
   $('content').value = (await getDoc(doc(db, 'productContent', id))).data()?.text ?? '';
   $('form-title').textContent = 'Ubah produk';
@@ -52,11 +78,11 @@ $('form').onsubmit = (event) => {
   const id = editing || doc(collection(db, 'products')).id;
   const batch = writeBatch(db);
   batch.set(doc(db, 'products', id), { title: $('title').value.trim(), summary: $('summary').value.trim(),
-    price: Math.round(Number($('price').value)), active: true });
+    price: Math.round(Number($('price').value)), active: true, images, preview: $('preview').value.trim() });
   batch.set(doc(db, 'productContent', id), { text: $('content').value });
   batch.commit().then(() => { $('form').reset(); note('Tersimpan.'); }, fail);
 };
-$('form').onreset = () => { editing = null; $('form-title').textContent = 'Tambah produk'; };
+$('form').onreset = () => { editing = null; images = []; renderImages(); $('form-title').textContent = 'Tambah produk'; };
 $('login').onclick = () => (auth.currentUser ? signOut(auth) : signIn()).catch(fail);
 
 onAuthStateChanged(auth, async (user) => {

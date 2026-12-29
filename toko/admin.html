@@ -16,10 +16,14 @@
     <h2 id="form-title">Tambah produk</h2>
     <form id="form" class="card">
       <input id="title" placeholder="Nama produk" required maxlength="80">
+      <label class="soft" for="files">Gambar produk (maksimal 5, gambar pertama jadi sampul)</label>
+      <input id="files" type="file" accept="image/*" multiple>
+      <div class="thumbs" id="thumbs"></div>
+      <textarea id="preview" placeholder="Cuplikan gratis: contoh yang boleh dilihat sebelum membeli (opsional)" maxlength="2000"></textarea>
       <input id="summary" placeholder="Deskripsi singkat (terlihat semua orang)" maxlength="200">
       <input id="price" type="number" min="1000" step="1" placeholder="Harga (Rupiah)" required>
       <textarea id="content" placeholder="Isi prompt atau skill (hanya pembeli yang bisa melihat)" required maxlength="100000"></textarea>
-      <div class="row"><button class="primary">Simpan</button><button type="reset">Batal</button></div>
+      <div class="row"><button class="primary" id="save">Simpan</button><button type="reset">Batal</button></div>
     </form>
     <h2>Produk</h2>
     <div id="products"></div>

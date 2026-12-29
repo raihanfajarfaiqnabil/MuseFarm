@@ -21,3 +21,12 @@ dialog::backdrop { background: #000c; }
 .qris { width: 100%; max-height: 55vh; object-fit: contain; border-radius: 12px; background: #fff; }
 .amount { font-size: 1.7rem; font-weight: 700; margin: 6px 0; }
 a { color: #4da3ff; }
+.cover { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 12px; margin-bottom: 10px; cursor: pointer; }
+.hero { display: block; width: 100%; max-height: 50vh; object-fit: contain; border-radius: 12px; background: #0a0a0c; }
+.hero[hidden] { display: none; }
+.thumbs { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
+.thumbs img { width: 64px; height: 64px; object-fit: cover; border-radius: 8px; cursor: pointer; }
+.thumb { position: relative; }
+.thumb button { position: absolute; top: -6px; right: -6px; padding: 0 7px; border-radius: 99px; }
+input[type=file] { padding: 7px; }
+dialog h3 { margin: 10px 0 4px; }
