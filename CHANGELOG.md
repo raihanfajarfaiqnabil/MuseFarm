@@ -4,6 +4,14 @@ Semua perubahan penting Muse Workspace dicatat di sini. Susunannya mengikuti [Ke
 
 ## Belum dirilis
 
+## Android 0.7.10 - 2026-12-29
+
+- Nomor versi disamakan dengan Windows.
+
+## [0.7.10] - 2026-12-29
+
+- Tailscale tetap terdeteksi walau dipasang setelah MuseFarm berjalan.
+
 ## Android 0.7.9 - 2026-12-29
 
 - Bila pemeriksaan pembaruan gagal, penyebabnya ditampilkan, dan ada tombol ke halaman unduhan.

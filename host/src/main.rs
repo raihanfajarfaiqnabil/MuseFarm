@@ -66,11 +66,17 @@ fn open_web(app: &AppHandle, tab: &str) {
 /// Nama laptop ini di Tailscale, misalnya `laptop.contoh.ts.net`.
 fn tailscale_host() -> Option<String> {
     const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-    let out = std::process::Command::new("tailscale")
-        .args(["status", "--json"])
-        .creation_flags(CREATE_NO_WINDOW)
-        .output()
-        .ok()?;
+    // PATH milik program bisa belum memuat Tailscale bila ia dipasang belakangan,
+    // jadi lokasi pasang bawaannya ikut dicoba.
+    let installed = std::env::var_os("ProgramFiles")
+        .map(|dir| PathBuf::from(dir).join("Tailscale").join("tailscale.exe"));
+    let out = std::iter::once(PathBuf::from("tailscale")).chain(installed).find_map(|program| {
+        std::process::Command::new(program)
+            .args(["status", "--json"])
+            .creation_flags(CREATE_NO_WINDOW)
+            .output()
+            .ok()
+    })?;
     let status: serde_json::Value = serde_json::from_slice(&out.stdout).ok()?;
     if status["BackendState"] != "Running" {
         return None;
