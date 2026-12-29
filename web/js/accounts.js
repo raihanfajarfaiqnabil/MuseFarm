@@ -186,6 +186,12 @@ function renderBoard() {
   const top = best();
   $('board-sub').textContent = !all.length ? 'Masuk ke Muse di jendela yang terbuka di laptop.' : top ? `Kuota terbanyak ada di ${top.alias}, ${fuel(top.quota).left}%.` : '';
   $('board-best').hidden = !top || all.length < 2;
+  const known = all.map((a) => (a.logged_in ? fuel(a.quota)?.left : undefined)).filter((v) => v !== undefined && v !== null);
+  $('stats').hidden = !all.length;
+  renderTips(all);
+  $('stats').replaceChildren(...[['Akun', all.length], ['Siap', all.length - login.length],
+    ['Rata-rata sisa', known.length ? `${Math.round(known.reduce((x, y) => x + y, 0) / known.length)}%` : '—']]
+    .map(([label, value]) => h('div', {}, h('b', { textContent: value }), label)));
   $('board-refresh').disabled = !all.length || busy.size > 0;
   $('board-refresh').classList.toggle('spinning', busy.size > 0);
   // Kartu yang isinya sama tidak dibuat ulang, supaya fokus dan geraknya tidak terputus.

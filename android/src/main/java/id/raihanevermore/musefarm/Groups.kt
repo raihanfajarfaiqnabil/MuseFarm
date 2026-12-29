@@ -40,7 +40,7 @@ import java.util.UUID
 private data class Group(val id: String, val name: String, val members: List<String>, val roles: Map<String, String> = emptyMap())
 @Composable
 fun ColumnScope.Groups(prefs: SharedPreferences, accounts: List<Account>, active: String?, open: (String?) -> Unit) {
-    var groups by remember {
+    var groups by remember(Sync.applied) {
         mutableStateOf(prefs.all.mapNotNull { (key, value) ->
             if (!key.startsWith("group-") || value !is String) return@mapNotNull null
             val data = JSONArray(value)

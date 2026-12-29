@@ -113,17 +113,19 @@ class MainActivity : ComponentActivity() {
         AppLock.start(prefs)
         shield(window, prefs.getBoolean("app-lock", false))
         Routes.init(applicationContext, prefs)
-        palette = prefs.getString("palette", "").orEmpty()
         darkMode = prefs.getBoolean("dark", true)
         setContent {
-            val night = when (palette) { "nila" -> true; "meja" -> false; else -> darkMode }
+            val night = darkMode
+            var welcomed by remember { mutableStateOf(prefs.getBoolean("welcomed", false)) }
             val colors = themeColors(night)
             MaterialTheme(colors, corners, lettering) {
-                Surface(Modifier.fillMaxSize(), color = shell(night), contentColor = colors.onBackground) {
-                    if (AppLock.locked) LockScreen()
+                Surface(Modifier.fillMaxSize(), color = shell, contentColor = Color.White) {
+                    if (AppLock.locked) Surface(Modifier.fillMaxSize(), color = colors.background) { LockScreen() }
+                    else if (!welcomed) Surface(Modifier.fillMaxSize(), color = colors.background) {
+                        Welcome { prefs.edit().putBoolean("welcomed", true).apply(); welcomed = true }
+                    }
                     else Column(Modifier.safeDrawingPadding().imePadding()) { Workspace(prefs, night, resumed, openTarget, { openTarget = null }) {
-                        // Tombol terang/gelap kembali ke warna bawaan.
-                        chooseTheme(prefs, "", !night)
+                        chooseTheme(prefs, !night)
                     } }
                 }
             }

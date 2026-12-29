@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.viewinterop.AndroidView
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -82,7 +83,7 @@ fun ColumnScope.Dashboard(ids: List<String>, prefs: SharedPreferences, multi: Bo
     val best = bestAccount(usable)
     val last = usable.find { it.id == prefs.getString("last", null) } ?: best ?: usable.firstOrNull()
     val chatTarget = last?.takeIf { it.id in unread } ?: usable.firstOrNull { it.id in unread } ?: last
-    val accent = if (dark) Color(0xFFFF9D6B) else Color(0xFFB83C0F)
+    val accent = if (dark) Color(0xFFFFC53D) else Color(0xFF9A5B00)
     var queue by remember { mutableStateOf(emptyList<String>()) }
     var failed by remember { mutableIntStateOf(0) }
     var routing by remember { mutableStateOf<Account?>(null) }
@@ -105,24 +106,13 @@ fun ColumnScope.Dashboard(ids: List<String>, prefs: SharedPreferences, multi: Bo
     BackHandler(tab != 0) { showTab(0) }
     Row(Modifier.padding(start = 20.dp, end = 12.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically) {
-        Canvas(Modifier.size(28.dp)) {
-            repeat(3) {
-                val x = size.width * it * .36f
-                val y = size.height * if (it == 1) .16f else .32f
-                drawPath(Path().apply {
-                    moveTo(x, size.height * .9f)
-                    lineTo(x, y)
-                    lineTo(x + size.width * .22f, y - size.height * .16f)
-                    lineTo(x + size.width * .22f, size.height * .9f)
-                    close()
-                }, call)
-            }
-        }
+        Image(painterResource(R.drawable.logo), null, Modifier.size(36.dp).clip(corners.small))
         Spacer(Modifier.width(10.dp))
         Text(buildAnnotatedString {
             withStyle(SpanStyle(fontWeight = FontWeight.ExtraBold)) { append("Muse") }
             append("Farm")
         }, Modifier.weight(1f), style = t.titleMedium.copy(fontWeight = FontWeight.Medium), color = Color.White)
+        QuickMenu(prefs, refresh = { failed = 0; queue = usable.map { it.id } }, settings = { showTab(5) })
         IconButton(onClick = toggle) {
             Canvas(Modifier.size(22.dp).semantics { contentDescription = if (dark) "Tema terang" else "Tema gelap" }) {
                 drawCircle(shellInk, size.width * .2f, style = androidx.compose.ui.graphics.drawscope.Stroke(1.6.dp.toPx()))
@@ -169,7 +159,6 @@ fun ColumnScope.Dashboard(ids: List<String>, prefs: SharedPreferences, multi: Bo
         }
     } else {
         Row(Modifier.padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically) {
-            Image(painterResource(R.drawable.logo), null, Modifier.padding(end = 10.dp).size(36.dp).clip(corners.small))
             Text("Akun", style = t.headlineSmall)
             Text("  " + ids.size, Modifier.weight(1f), color = c.onSurfaceVariant)
             if (usable.isNotEmpty()) IconButton(onClick = {
@@ -202,6 +191,17 @@ fun ColumnScope.Dashboard(ids: List<String>, prefs: SharedPreferences, multi: Bo
         val state = rememberLazyListState()
         val recent = prefs.getString("last", null)
         LazyColumn(Modifier.weight(1f).fillMaxWidth(), state, contentPadding = PaddingValues(12.dp, 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (all.isNotEmpty() && query.isEmpty() && filter == 0) item(key = "ringkasan") { Summary(all) }
+            if (query.isEmpty() && filter == 0) items(insights(all, Sync.email != null,
+                prefs.getBoolean("app-lock", false), System.currentTimeMillis()), key = { "saran-" + it.hint }) { tip ->
+                InsightCard(tip) {
+                    when (tip.hint) {
+                        Hint.Login, Hint.Low -> tip.account?.let { queue = emptyList(); open(it) }
+                        Hint.Stale -> { failed = 0; queue = usable.map { it.id } }
+                        Hint.Backup, Hint.Lock -> showTab(5)
+                    }
+                }
+            }
             if (ids.size > 1 || query.isNotEmpty() || filter != 0) item {
                 OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth().padding(horizontal = 8.dp),
                     singleLine = true, shape = corners.medium,
@@ -327,15 +327,17 @@ fun ColumnScope.Dashboard(ids: List<String>, prefs: SharedPreferences, multi: Bo
         }
     }
     }
-    BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp)) {
+    // Menu melayang berbentuk pil.
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp)
+        .background(Color(0xFF17171C), RoundedCornerShape(32.dp)).padding(4.dp)) {
         val slot = maxWidth / tabIcons.size
         val at by animateDpAsState(slot * tab, spring(.72f, Spring.StiffnessMediumLow), label = "Tab")
         // Penanda meluncur ke tab yang dibuka.
-        Box(Modifier.offset { IntOffset(at.roundToPx(), 0) }.width(slot).height(56.dp).background(Color.White.copy(alpha = .12f), corners.medium))
+        Box(Modifier.offset { IntOffset(at.roundToPx(), 0) }.width(slot).height(56.dp).background(brand, RoundedCornerShape(28.dp)))
         Row {
             listOf("Akun", "Chat", "Grup", "Skills", "Tugas", "Setelan").forEachIndexed { i, title ->
                 val ink = if (i == tab) Color.White else shellInk
-                Column(Modifier.weight(1f).height(56.dp).clip(corners.medium).clickable(enabled = i != 1 || chatTarget != null) {
+                Column(Modifier.weight(1f).height(56.dp).clip(RoundedCornerShape(28.dp)).clickable(enabled = i != 1 || chatTarget != null) {
                     if (i == 1 && chatTarget != null) {
                         queue = emptyList()
                         open(chatTarget.id)
@@ -349,13 +351,77 @@ fun ColumnScope.Dashboard(ids: List<String>, prefs: SharedPreferences, multi: Bo
                             Text(unread.size.toString(), Modifier.semantics { contentDescription = "${unread.size} akun belum dibaca" })
                         }
                     }) {
-                        Icon(tabIcons[i], null, Modifier.size(23.dp), tint = if (i == tab) call else shellInk)
+                        Icon(tabIcons[i], null, Modifier.size(23.dp), tint = ink)
                     }
                     Text(title, Modifier.padding(top = 3.dp), style = t.labelSmall, color = ink, maxLines = 1)
                 }
             }
         }
     }
+}
+
+/** Gambaran cepat semua akun di bagian atas beranda. */
+@Composable
+private fun Summary(all: List<Account>) {
+    val known = all.mapNotNull { it.percent }
+    val c = MaterialTheme.colorScheme
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        listOf("Akun" to "${all.size}", "Siap" to "${all.count { !it.login && it.percent != null }}",
+            "Rata-rata sisa" to if (known.isEmpty()) "—" else "${known.average().toInt()}%").forEachIndexed { i, (label, value) ->
+            Surface(Modifier.weight(1f), shape = RoundedCornerShape(20.dp),
+                color = if (i == 0) brand else c.surface, contentColor = if (i == 0) Color.White else c.onSurface) {
+                Column(Modifier.padding(14.dp)) {
+                    Text(value, style = MaterialTheme.typography.headlineSmall)
+                    Text(label, style = MaterialTheme.typography.labelMedium, maxLines = 1)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun InsightCard(tip: Insight, act: () -> Unit) {
+    val c = MaterialTheme.colorScheme
+    Surface(onClick = act, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp),
+        color = c.primaryContainer, contentColor = c.onPrimaryContainer) {
+        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(tip.text, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+            Text("›", Modifier.padding(start = 10.dp), style = MaterialTheme.typography.titleLarge)
+        }
+    }
+}
+
+/** Tindakan yang sering dipakai, tanpa membuka Setelan. */
+@Composable
+private fun QuickMenu(prefs: SharedPreferences, refresh: () -> Unit, settings: () -> Unit) {
+    var menu by remember { mutableStateOf(false) }
+    var help by remember { mutableStateOf(false) }
+    val context = LocalContext.current as MainActivity
+    val scope = rememberCoroutineScope()
+    Box {
+        IconButton({ menu = true }) { Icon(Icons.Default.MoreVert, "Menu cepat", tint = Color.White) }
+        DropdownMenu(menu, { menu = false }) {
+            DropdownMenuItem({ Text("Perbarui semua kuota") }, { menu = false; refresh() })
+            if (Sync.email != null) DropdownMenuItem({ Text("Sinkronkan sekarang") }, {
+                menu = false
+                scope.launch { Sync.now(context.applicationContext, prefs, context.drafts) }
+            })
+            if (prefs.getBoolean("app-lock", false)) DropdownMenuItem({ Text("Kunci sekarang") },
+                { menu = false; AppLock.locked = true })
+            DropdownMenuItem({ Text("Keamanan dan setelan") }, { menu = false; settings() })
+            DropdownMenuItem({ Text("Bantuan") }, { menu = false; help = true })
+        }
+    }
+    if (help) AlertDialog({ help = false }, title = { Text("Bantuan") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("Pindah device: masuk dengan akun Google dan kata sandi sinkronisasi yang sama di HP dan laptop.")
+                Text("Lupa kata sandi sinkronisasi: kata sandi itu tidak bisa dipulihkan. Simpan baik-baik.")
+                Text("Akun terhapus: buka Setelan, lalu Sampah akun. Tersedia selama 30 hari.")
+                Text("Perlu masuk terus: buka akun itu dan masuk ke Muse lagi, lalu Sinkronkan sekarang.")
+            }
+        },
+        confirmButton = { TextButton({ help = false }) { Text("Tutup") } })
 }
 
 @Composable
@@ -398,16 +464,14 @@ private fun AccountRow(a: Account, expanded: Boolean, enabled: Boolean, updating
     val press = remember { MutableInteractionSource() }
     val pressed by press.collectIsPressedAsState()
     val scale by animateFloatAsState(if (pressed) .97f else 1f, tween(130, easing = EaseOut), label = "Tekan")
-    val room = roomColor(a.id)
     Surface(Modifier.fillMaxWidth().graphicsLayer {
         scaleX = scale
         scaleY = scale
-    }, shape = RoundedCornerShape(24.dp)) { Column(Modifier.animateContentSize()) {
-        Row(Modifier.clickable(press, LocalIndication.current, enabled, onClick = open).heightIn(min = 108.dp).height(IntrinsicSize.Min),
+    }, shape = RoundedCornerShape(20.dp), border = BorderStroke(1.dp, c.outlineVariant)) { Column(Modifier.animateContentSize()) {
+        Row(Modifier.clickable(press, LocalIndication.current, enabled, onClick = open).heightIn(min = 92.dp),
             verticalAlignment = Alignment.CenterVertically) {
-            // Kamar berwarna milik akun ini.
-            Box(Modifier.width(106.dp).fillMaxHeight().background(room, RoundedCornerShape(24.dp)), contentAlignment = Alignment.Center) {
-                Box(if (updating || unread || working) Modifier.bob() else Modifier) { AccountAvatar(a, unread, 82.dp, room) }
+            Box(Modifier.padding(start = 14.dp)) {
+                Box(if (updating || unread || working) Modifier.bob() else Modifier) { AccountAvatar(a, unread, 58.dp, c.surface) }
             }
             Column(Modifier.weight(1f).padding(start = 14.dp, top = 12.dp, bottom = 12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -433,6 +497,11 @@ private fun AccountRow(a: Account, expanded: Boolean, enabled: Boolean, updating
                     else -> a.quota
                 }, style = t.bodyMedium, fontWeight = FontWeight.SemiBold, color = if (a.login || live == "Menunggu Anda") accent else c.primary,
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
+                // Batang sisa kuota.
+                if (percent != null) Box(Modifier.padding(top = 8.dp, bottom = 2.dp).fillMaxWidth().height(4.dp)
+                    .background(c.surfaceVariant, CircleShape)) {
+                    Box(Modifier.fillMaxWidth(percent.coerceIn(0, 100) / 100f).fillMaxHeight().background(ink, CircleShape))
+                }
                 if (routeLabel.isNotEmpty()) Text(routeLabel, style = t.bodySmall, color = c.onSurfaceVariant)
                 if (working) Dots()
                 else if (last.isNotBlank()) Text(last, Modifier.padding(top = 3.dp), style = t.bodySmall, color = c.onSurfaceVariant,

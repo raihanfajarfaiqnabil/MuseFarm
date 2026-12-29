@@ -14,6 +14,7 @@ async function load() {
   renderUpdate();
   select(current);
   showBoardTeam();
+  refreshSync().catch(() => {});
   refreshUnread();
   checkUpdate();
 }

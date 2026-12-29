@@ -2,3 +2,34 @@
 #update p { flex: 1 1 100%; padding-right: 26px; font-size: .92rem; color: var(--soft); }
 #update b { display: block; color: var(--ink); }
 #update .bare { position: absolute; top: 4px; right: 4px; width: 34px; min-height: 34px; }
+
+/* Gaya Hitam: menu pil, kartu bergaris, dan ringkasan beranda. */
+nav::before { left: 10px; right: 10px; border-radius: 22px; background: #2f8cff; }
+nav button, .tools button { align-self: center; border-radius: 22px; width: 72px; }
+nav button[aria-current], nav button[aria-current]:enabled:hover, nav button[aria-current] .icon { color: #fff; }
+.tools button { width: 46px; }
+.room { flex-direction: row; border: 1px solid var(--line); border-radius: 20px; background: radial-gradient(120% 90% at 0 0, color-mix(in srgb, var(--room) 45%, transparent), transparent 70%), var(--surface); }
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.stats div { padding: 16px 18px; border-radius: 20px; background: var(--surface); border: 1px solid var(--line); }
+.stats div:first-child { background: #2f8cff; border-color: #2f8cff; color: #fff; }
+.stats b { display: block; font-size: 1.9rem; line-height: 1.2; }
+.invite { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 16px 18px; border-radius: 20px; border: 1px solid var(--accent); background: var(--tint); }
+.invite p { flex: 1 1 240px; }
+.stats[hidden], .invite[hidden] { display: none; }
+@media (max-width: 859px) {
+  nav { margin: 0 10px calc(8px + env(safe-area-inset-bottom)); padding: 4px; border-radius: 32px; background: #17171c; }
+  nav::before { top: 4px; right: auto; border-radius: 28px; background: #2f8cff; }
+  nav button, .tools button { align-self: auto; width: auto; }
+}
+#tips { display: grid; gap: 8px; }
+#tips:empty { display: none; }
+#tips button { width: 100%; justify-content: space-between; min-height: 46px; border-radius: 16px; background: var(--tint); border-color: transparent; text-align: left; }
+#tips button::after { content: "›"; font-size: 1.3rem; }
+#open-help { font-weight: 800; font-size: 1.1rem; }
+#quick { width: min(92vw, 520px); margin-top: 12dvh; padding: 14px; border: 1px solid var(--line); border-radius: 22px; background: var(--surface); color: var(--ink); }
+#quick::backdrop { background: rgb(0 0 0 / .65); }
+#quick input { width: 100%; }
+#quick-list { margin-top: 10px; display: grid; gap: 4px; }
+#quick-list button { width: 100%; justify-content: space-between; background: transparent; border-color: transparent; }
+#quick-list button:hover, #quick-list button:focus-visible { background: var(--well); }
+#quick-list span { color: var(--muted); font-weight: 500; }

@@ -24,66 +24,40 @@ import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.*
 
-/** Tema warna pilihan; kosong berarti warna bawaan terang atau gelap. */
-internal var palette by mutableStateOf("")
 internal var darkMode by mutableStateOf(true)
 
-internal fun chooseTheme(prefs: SharedPreferences, name: String, dark: Boolean) {
-    palette = name
+internal fun chooseTheme(prefs: SharedPreferences, dark: Boolean) {
     darkMode = dark
-    prefs.edit().putString("palette", name).putBoolean("dark", dark).apply()
+    prefs.edit().putBoolean("dark", dark).apply()
 }
 
-/** Oranye hanya untuk hal yang menunggu pemilik akun. */
-internal val call = Color(0xFFFF9360)
-internal val onCall = Color(0xFF351404)
+/** Kuning hanya untuk hal yang menunggu pemilik akun. */
+internal val call = Color(0xFFFFC53D)
+internal val onCall = Color(0xFF241800)
 
-/** Warna cangkang di luar lembar isi. */
-internal fun shell(night: Boolean) = when (palette) {
-    "nila" -> Color(0xFF12142A)
-    "meja" -> Color(0xFF14213D)
-    else -> if (night) Color(0xFF070D2A) else Color(0xFF0F2470)
-}
-internal val shellInk get() = if (palette.isEmpty()) Color(0xFFBCCAF6) else Color(0xFFC4CBE0)
+/** Bingkai di luar lembar isi selalu hitam, terang maupun gelap. */
+internal val shell = Color(0xFF000000)
+internal val shellInk = Color(0xFF9A9AA6)
+internal val brand = Color(0xFF2F8CFF)
 
-internal fun themeColors(night: Boolean) = when {
-    palette == "nila" -> darkColorScheme(
-        primary = Color(0xFF5EE0B5), onPrimary = Color(0xFF14162B), secondary = Color(0xFF5EE0B5),
-        primaryContainer = Color(0xFF2B4A5C), onPrimaryContainer = Color(0xFFF4F2FF),
-        secondaryContainer = Color(0xFF2B4A5C), onSecondaryContainer = Color(0xFFF4F2FF),
-        background = Color(0xFF20223F), onBackground = Color(0xFFF4F2FF),
-        surface = Color(0xFF2A2D50), onSurface = Color(0xFFF4F2FF), onSurfaceVariant = Color(0xFFBDBCE0),
-        surfaceVariant = Color(0xFF363A62), surfaceContainerLow = Color(0xFF2A2D50), surfaceContainer = Color(0xFF2A2D50),
-        surfaceContainerHigh = Color(0xFF2A2D50), surfaceContainerHighest = Color(0xFF363A62),
-        outline = Color(0xFF8583B0), outlineVariant = Color(0xFF454A7C), error = Color(0xFFFF9DAB))
-    palette == "meja" -> lightColorScheme(
-        primary = Color(0xFF14213D), onPrimary = Color.White, secondary = Color(0xFF14213D),
-        primaryContainer = Color(0xFFFFE49C), onPrimaryContainer = Color(0xFF14213D),
-        secondaryContainer = Color(0xFFFFE49C), onSecondaryContainer = Color(0xFF14213D),
-        background = Color(0xFFEEF1F7), onBackground = Color(0xFF14213D),
-        surface = Color.White, onSurface = Color(0xFF14213D), onSurfaceVariant = Color(0xFF4A5573),
-        surfaceVariant = Color(0xFFE0E6F2), surfaceContainerLow = Color.White, surfaceContainer = Color.White,
-        surfaceContainerHigh = Color.White, surfaceContainerHighest = Color(0xFFE0E6F2),
-        outlineVariant = Color(0xFFD0D7E8), error = Color(0xFFB02A43))
-    night -> darkColorScheme(
-        primary = Color(0xFF7DB1FF), onPrimary = Color(0xFF06102E), secondary = Color(0xFF7DB1FF),
-        primaryContainer = Color(0xFF1E3A7A), onPrimaryContainer = Color(0xFFEDF1FF),
-        secondaryContainer = Color(0xFF1E3A7A), onSecondaryContainer = Color(0xFFEDF1FF),
-        background = Color(0xFF0C1230), onBackground = Color(0xFFEDF1FF),
-        surface = Color(0xFF141C44), onSurface = Color(0xFFEDF1FF), onSurfaceVariant = Color(0xFF9EAAD4),
-        surfaceVariant = Color(0xFF1E2857), surfaceContainerLow = Color(0xFF141C44), surfaceContainer = Color(0xFF141C44),
-        surfaceContainerHigh = Color(0xFF141C44), surfaceContainerHighest = Color(0xFF1E2857),
-        outline = Color(0xFF7481B5), outlineVariant = Color(0xFF2B3670), error = Color(0xFFFF98A6))
-    else -> lightColorScheme(
-        primary = Color(0xFF1B55D9), onPrimary = Color.White, secondary = Color(0xFF1B55D9),
-        primaryContainer = Color(0xFFD6E4FF), onPrimaryContainer = Color(0xFF0F1A3D),
-        secondaryContainer = Color(0xFFD6E4FF), onSecondaryContainer = Color(0xFF0F1A3D),
-        background = Color(0xFFEEF2FC), onBackground = Color(0xFF0F1A3D),
-        surface = Color.White, onSurface = Color(0xFF0F1A3D), onSurfaceVariant = Color(0xFF53608A),
-        surfaceVariant = Color(0xFFE2E8F8), surfaceContainerLow = Color.White, surfaceContainer = Color.White,
-        surfaceContainerHigh = Color.White, surfaceContainerHighest = Color(0xFFE2E8F8),
-        outlineVariant = Color(0xFFD3DBF0), error = Color(0xFFB3263F))
-}
+internal fun themeColors(night: Boolean) = if (night) darkColorScheme(
+    primary = Color(0xFF4DA3FF), onPrimary = Color(0xFF00132B), secondary = Color(0xFF4DA3FF),
+    primaryContainer = Color(0xFF10294A), onPrimaryContainer = Color(0xFFE6F1FF),
+    secondaryContainer = Color(0xFF10294A), onSecondaryContainer = Color(0xFFE6F1FF),
+    background = Color(0xFF0A0A0C), onBackground = Color(0xFFF2F2F5),
+    surface = Color(0xFF141418), onSurface = Color(0xFFF2F2F5), onSurfaceVariant = Color(0xFF9A9AA6),
+    surfaceVariant = Color(0xFF202027), surfaceContainerLow = Color(0xFF141418), surfaceContainer = Color(0xFF141418),
+    surfaceContainerHigh = Color(0xFF1A1A20), surfaceContainerHighest = Color(0xFF202027),
+    outline = Color(0xFF6C6C78), outlineVariant = Color(0xFF2A2A33), error = Color(0xFFFF8A94))
+else lightColorScheme(
+    primary = Color(0xFF0A66E8), onPrimary = Color.White, secondary = Color(0xFF0A66E8),
+    primaryContainer = Color(0xFFDCEBFF), onPrimaryContainer = Color(0xFF06121F),
+    secondaryContainer = Color(0xFFDCEBFF), onSecondaryContainer = Color(0xFF06121F),
+    background = Color(0xFFF4F4F6), onBackground = Color(0xFF101014),
+    surface = Color.White, onSurface = Color(0xFF101014), onSurfaceVariant = Color(0xFF5C5C68),
+    surfaceVariant = Color(0xFFE9E9EE), surfaceContainerLow = Color.White, surfaceContainer = Color.White,
+    surfaceContainerHigh = Color.White, surfaceContainerHighest = Color(0xFFE9E9EE),
+    outlineVariant = Color(0xFFDEDEE5), error = Color(0xFFB3263F))
 
 internal val lettering = Typography().run {
     copy(headlineSmall = headlineSmall.copy(fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-.7).sp),
@@ -207,23 +181,20 @@ internal fun Section(title: String, index: Int, content: @Composable ColumnScope
 
 @Composable
 internal fun ThemePicker(prefs: SharedPreferences, night: Boolean) {
-    val choices = listOf(
-        listOf("Terang", 0xFF0F2470, 0xFFEEF2FC, 0xFF1B55D9), listOf("Gelap", 0xFF070D2A, 0xFF0C1230, 0xFF7DB1FF),
-        listOf("Nila", 0xFF12142A, 0xFF20223F, 0xFF5EE0B5), listOf("Meja", 0xFF14213D, 0xFFEEF1F7, 0xFFFFCB57))
     val c = MaterialTheme.colorScheme
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        choices.forEachIndexed { i, (label, side, sheet, dot) ->
-            val picked = when (i) { 0 -> palette.isEmpty() && !night; 1 -> palette.isEmpty() && night; 2 -> palette == "nila"; else -> palette == "meja" }
+        listOf("Terang" to false, "Hitam" to true).forEach { (label, dark) ->
+            val picked = night == dark
             val edge by animateColorAsState(if (picked) c.primary else c.outlineVariant)
             Column(Modifier.weight(1f).clip(corners.medium).border(if (picked) 2.dp else 1.dp, edge, corners.medium)
-                .selectableTheme(picked) { chooseTheme(prefs, listOf("", "", "nila", "meja")[i], i == 1 || i == 2) }
+                .selectableTheme(picked) { chooseTheme(prefs, dark) }
                 .padding(6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Canvas(Modifier.fillMaxWidth().height(48.dp).clip(corners.small)) {
-                    drawRect(Color(sheet as Long))
-                    drawRect(Color(side as Long), size = Size(size.width * .28f, size.height))
-                    drawCircle(Color(dot as Long), 9.dp.toPx(), Offset(size.width * .66f, size.height / 2))
+                    drawRect(themeColors(dark).background)
+                    drawRect(shell, size = Size(size.width, size.height * .28f))
+                    drawCircle(brand, 9.dp.toPx(), Offset(size.width / 2, size.height * .66f))
                 }
-                Text(label as String, Modifier.padding(top = 6.dp), style = MaterialTheme.typography.labelMedium)
+                Text(label, Modifier.padding(top = 6.dp), style = MaterialTheme.typography.labelMedium)
             }
         }
     }

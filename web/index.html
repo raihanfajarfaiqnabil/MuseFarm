@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-  <meta name="theme-color" content="#0f2470">
+  <meta name="theme-color" content="#000000">
   <title>MuseFarm</title>
   <link rel="preload" href="/fonts/jakarta.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="manifest" href="/manifest.webmanifest">
@@ -47,6 +47,8 @@
       </nav>
       <div class="tools">
         <button class="bare desktop" id="fold" data-icon="fold" title="Sembunyikan daftar akun" aria-label="Sembunyikan daftar akun" aria-expanded="true" aria-controls="account-panel"></button>
+        <button class="bare desktop" id="open-search" data-icon="search" title="Cari cepat (Ctrl+K)" aria-label="Cari cepat"></button>
+        <button class="bare" id="open-help" title="Pusat bantuan" aria-label="Pusat bantuan">?</button>
         <button class="bare" id="change-theme" aria-label="Ganti tema"></button>
       </div>
     </div>
@@ -92,6 +94,13 @@
         <button id="board-best" data-icon="bolt">Pakai akun terbaik</button>
         <button class="primary" id="board-add" data-icon="plus">Tambah akun</button>
       </header>
+      <div class="invite" id="sync-invite" hidden>
+        <p><b>Masuk atau daftar</b><br>Akun dan sesi Muse ikut ke HP dan laptop lain.</p>
+        <a class="button" href="/masuk">Masuk dengan Google</a>
+        <button id="sync-later" class="bare">Nanti saja</button>
+      </div>
+      <div class="stats" id="stats" hidden></div>
+      <ul id="tips" aria-label="Saran"></ul>
       <ul id="stations"></ul>
     </section>
 
@@ -210,9 +219,7 @@
         <select id="theme" hidden>
           <option value="light dark">Ikuti sistem</option>
           <option value="light">Terang</option>
-          <option value="dark">Gelap</option>
-          <option value="nila">Nila (gelap)</option>
-          <option value="meja">Meja (terang)</option>
+          <option value="dark">Hitam</option>
         </select>
       </section>
       <section class="setting">
@@ -303,5 +310,9 @@
     </form>
   </dialog>
   <div id="toast" role="status" aria-live="polite"></div>
+  <dialog id="quick" aria-label="Cari cepat">
+    <input id="quick-input" type="search" placeholder="Cari akun atau menu" aria-label="Cari akun atau menu" autocomplete="off">
+    <ul id="quick-list"></ul>
+  </dialog>
 </body>
 </html>

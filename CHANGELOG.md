@@ -4,6 +4,20 @@ Semua perubahan penting Muse Workspace dicatat di sini. Susunannya mengikuti [Ke
 
 ## Belum dirilis
 
+## Android 0.1.0-beta14 - 2026-12-29
+
+- Desain baru bernuansa hitam: ringkasan di beranda, kartu akun berbatang kuota, dan menu pil.
+- Layar masuk atau daftar saat pertama dibuka (bisa dilewati).
+- Saran pintar di beranda, menu cepat, dan halaman bantuan.
+- Daftar grup dimuat ulang setelah sinkron.
+- Logo lama di bagian atas diganti logo MuseFarm.
+
+## [0.7.2] - 2026-12-29
+
+- Desain baru bernuansa hitam dengan ringkasan di beranda dan menu pil.
+- Ajakan masuk atau daftar di beranda (bisa ditutup).
+- Saran pintar, cari cepat Ctrl+K, dan pusat bantuan.
+
 ## Android 0.1.0-beta13 - 2026-12-29
 
 - Tema biru dan logo MuseFarm di dalam aplikasi.

@@ -13,6 +13,7 @@ pub const JS: &[u8] = concat!(
     include_str!("../../web/js/skills.js"),
     include_str!("../../web/js/update.js"),
     include_str!("../../web/js/settings.js"),
+    include_str!("../../web/js/smart.js"),
     include_str!("../../web/js/peers.js"),
     include_str!("../../web/js/start.js"),
 )

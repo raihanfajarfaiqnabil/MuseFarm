@@ -65,9 +65,10 @@ $('auto-approve').onchange = guard(async () => {
   });
 });
 
-$('theme').value = localStorage.getItem('tema') ?? 'light dark';
 const systemDark = matchMedia('(prefers-color-scheme: dark)');
-const SWATCHES = { 'light dark': ['#070d2a', '#eef2fc', '#7db1ff'], light: ['#0f2470', '#eef2fc', '#1b55d9'], dark: ['#070d2a', '#0c1230', '#7db1ff'], nila: ['#12142a', '#20223f', '#5ee0b5'], meja: ['#14213d', '#eef1f7', '#ffcb57'] };
+const SWATCHES_KEYS = ['light dark', 'light', 'dark'];
+const SWATCHES = { 'light dark': ['#000000', '#f4f4f6', '#4da3ff'], light: ['#000000', '#f4f4f6', '#0a66e8'], dark: ['#000000', '#141418', '#4da3ff'] };
+$('theme').value = (SWATCHES_KEYS.includes(localStorage.getItem('tema')) ? localStorage.getItem('tema') : 'dark');
 $('theme-picks').replaceChildren(...[...$('theme').options].map((o) => {
   const preview = h('i');
   ['--a', '--b', '--c'].forEach((name, i) => preview.style.setProperty(name, SWATCHES[o.value][i]));
@@ -76,16 +77,15 @@ $('theme-picks').replaceChildren(...[...$('theme').options].map((o) => {
 function applyTheme() {
   const theme = $('theme').value;
   for (const b of $('theme-picks').children) b.ariaPressed = String(b.value === theme);
-  const palette = { nila: ['dark', '#12142a'], meja: ['light', '#14213d'] }[theme];
-  const scheme = palette?.[0] ?? theme;
+  const scheme = theme || 'dark';
   document.documentElement.style.colorScheme = scheme;
-  document.documentElement.dataset.palette = palette ? theme : '';
+  document.documentElement.dataset.palette = '';
   const dark = scheme === 'dark' || (scheme === 'light dark' && systemDark.matches);
   const button = $('change-theme');
   button.dataset.next = dark ? 'light' : 'dark';
   button.replaceChildren(icon(dark ? 'light' : 'dark'));
   button.ariaLabel = button.title = dark ? 'Gunakan tema terang' : 'Gunakan tema gelap';
-  document.querySelector('meta[name="theme-color"]').content = palette?.[1] ?? (dark ? '#070d2a' : '#0f2470');
+  document.querySelector('meta[name="theme-color"]').content = '#000000';
 }
 systemDark.addEventListener('change', applyTheme);
 $('change-theme').onclick = () => {
@@ -314,6 +314,7 @@ let syncApplied = null;
 async function refreshSync() {
   if (!state.local || document.body.dataset.screen !== 'siap') return;
   const sync = await api('GET', '/sync');
+  $('sync-invite').hidden = sync.linked || localStorage.getItem('ajakan-ditutup') === '1';
   $('sync-connect').hidden = sync.linked && sync.error !== 'login_cloud_berakhir';
   $('sync-disconnect').hidden = !sync.linked;
   $('sync-now').hidden = !sync.linked;
@@ -333,6 +334,7 @@ async function refreshSync() {
   }
   syncApplied = sync.applied;
 }
+$('sync-later').onclick = () => { localStorage.setItem('ajakan-ditutup', '1'); $('sync-invite').hidden = true; };
 $('sync-now').onclick = guard(async () => {
   $('sync-now').disabled = true;
   try {

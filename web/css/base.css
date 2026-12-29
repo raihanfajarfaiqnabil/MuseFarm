@@ -8,23 +8,23 @@
 @property --left { syntax: "<percentage>"; inherits: true; initial-value: 0%; }
 :root {
   color-scheme: light dark;
-  --ink: light-dark(#0f1a3d, #edf1ff);
-  --soft: light-dark(#2c3860, #cdd6f5);
-  --muted: light-dark(#53608a, #9eaad4);
-  --page: light-dark(#eef2fc, #0c1230);
-  --surface: light-dark(#fff, #141c44);
-  --well: light-dark(#e2e8f8, #1e2857);
-  --line: light-dark(#d3dbf0, #2b3670);
-  --accent: light-dark(#1b55d9, #7db1ff);
-  --tint: light-dark(#d6e4ff, #1e3a7a);
-  --action: light-dark(#1b55d9, #7db1ff);
-  --on-action: light-dark(#fff, #06102e);
+  --ink: light-dark(#101014, #f2f2f5);
+  --soft: light-dark(#33333d, #d4d4dc);
+  --muted: light-dark(#5c5c68, #9a9aa6);
+  --page: light-dark(#f4f4f6, #0a0a0c);
+  --surface: light-dark(#fff, #141418);
+  --well: light-dark(#e9e9ee, #202027);
+  --line: light-dark(#dedee5, #2a2a33);
+  --accent: light-dark(#0a66e8, #4da3ff);
+  --tint: light-dark(#dcebff, #10294a);
+  --action: light-dark(#0a66e8, #4da3ff);
+  --on-action: light-dark(#fff, #00132b);
   --green: light-dark(#0b7355, #6be5bd);
   --warning: light-dark(#8a4b00, #ffc978);
   --danger: light-dark(#b3263f, #ff98a6);
   --signal: light-dark(#b83c0f, #ff9d6b);
-  --call: #ff9360; --on-call: #351404;
-  --shell: light-dark(#0f2470, #070d2a); --shell-ink: #bccaf6; --shell-on: rgb(255 255 255 / .1);
+  --call: #ffc53d; --on-call: #241800;
+  --shell: #000; --shell-ink: #9a9aa6; --shell-on: rgb(255 255 255 / .1);
   --ease: cubic-bezier(.23,1,.32,1);
   --spring: linear(0, .36 9%, .84 20%, 1.06 30%, 1.09 37%, 1.03 52%, .99 68%, 1);
   --panel: clamp(300px, 23vw, 350px);
@@ -35,18 +35,6 @@
   -webkit-font-smoothing: antialiased;
   font-variant-numeric: tabular-nums;
   accent-color: var(--accent);
-}
-:root[data-palette=nila] {
-  --ink: #f4f2ff; --soft: #d6d5ee; --muted: #bdbce0; --page: #20223f; --surface: #2a2d50; --well: #363a62; --line: #454a7c;
-  --accent: #5ee0b5; --tint: #2b4a5c; --action: #5ee0b5; --on-action: #14162b;
-  --green: #5ee0b5; --warning: #ffcb57; --danger: #ff9dab; --signal: #ffa184;
-  --shell: #12142a; --shell-ink: #bdbce0;
-}
-:root[data-palette=meja] {
-  --ink: #14213d; --soft: #33405f; --muted: #4a5573; --page: #eef1f7; --surface: #fff; --well: #e0e6f2; --line: #d0d7e8;
-  --accent: #1f3468; --tint: #ffe49c; --action: #14213d; --on-action: #fff;
-  --green: #0f6b4a; --warning: #7a5200; --danger: #b02a43; --signal: #b23a16;
-  --shell: #14213d; --shell-ink: #c4cbe0;
 }
 /* Warna kamar tiap Muse, dipilih dari id akunnya. */
 .tone-0 { --room: light-dark(#b9d5f3, #28496c); }
