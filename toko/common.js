@@ -1,5 +1,5 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
-import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut }
+import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithCredential, signInWithPopup, signOut }
   from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
 import { getFirestore } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
 
@@ -14,7 +14,22 @@ const app = initializeApp({
 });
 export const auth = getAuth(app);
 export const db = getFirestore(app);
-export const signIn = () => signInWithPopup(auth, new GoogleAuthProvider());
+// Di dalam aplikasi Android, Google menolak login lewat web; akunnya dipilih
+// lewat HP lalu tokennya diteruskan ke sini.
+export function askApp(request) {
+  return new Promise((resolve, reject) => {
+    window.MuseFarmApp.onmessage = ({ data }) => {
+      const at = data.indexOf(':');
+      const [kind, value] = [data.slice(0, at), data.slice(at + 1)];
+      if (kind === 'error') reject(new Error(value));
+      else resolve(value);
+    };
+    window.MuseFarmApp.postMessage(request);
+  });
+}
+export const signIn = async () => (window.MuseFarmApp
+  ? signInWithCredential(auth, GoogleAuthProvider.credential(await askApp('login')))
+  : signInWithPopup(auth, new GoogleAuthProvider()));
 export const rupiah = (n) => 'Rp' + Number(n).toLocaleString('id-ID');
 export const $ = (id) => document.getElementById(id);
 

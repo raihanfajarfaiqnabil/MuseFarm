@@ -1,8 +1,8 @@
-import { $, auth, collection, db, doc, el, getDoc, onAuthStateChanged, onSnapshot, pictures, rupiah,
+import { $, askApp, auth, collection, db, doc, el, getDoc, onAuthStateChanged, onSnapshot, pictures, rupiah,
   serverTimestamp, setDoc, signIn, signOut, sized } from './common.js';
 
-// Google menolak login di dalam WebView, jadi pembelian dibuka di browser HP.
-const inApp = /; wv\)/.test(navigator.userAgent);
+// Aplikasi versi lama belum punya jembatan login, jadi pembeliannya lewat browser.
+const oldApp = /; wv\)/.test(navigator.userAgent) && !window.MuseFarmApp;
 let products = [];
 let owned = new Set();
 let stopOwned = () => {};
@@ -11,7 +11,7 @@ const note = (text) => { $('note').textContent = text; };
 
 function render() {
   $('login').textContent = auth.currentUser ? 'Keluar' : 'Masuk';
-  $('login').hidden = inApp;
+  $('login').hidden = oldApp;
   $('list').replaceChildren(...(products.length ? products.map(card) : [el('p', { className: 'soft', textContent: 'Belum ada produk.' })]));
 }
 
@@ -67,7 +67,7 @@ async function open(p, box, button) {
 }
 
 async function buy(p) {
-  if (inApp) { location.href = `/?browser=1&beli=${encodeURIComponent(p.id)}`; return; }
+  if (oldApp) { location.href = `/?browser=1&beli=${encodeURIComponent(p.id)}`; return; }
   if (!auth.currentUser) await signIn();
   const { uid, email } = auth.currentUser;
   const key = `pesanan-${uid}-${p.id}`;
@@ -105,6 +105,14 @@ function fail(e) {
 
 $('login').onclick = () => (auth.currentUser ? signOut(auth) : signIn()).catch(fail);
 $('detail-close').onclick = () => $('detail').close();
+$('save-qris').onclick = () => {
+  if (!window.MuseFarmApp) {
+    el('a', { href: 'qris.jpg', download: 'QRIS-MuseFarm.jpg' }).click();
+    return;
+  }
+  askApp('qris').then(() => { $('qris-note').textContent = 'Tersimpan di galeri. Di aplikasi pembayaran, pilih pindai dari galeri.'; },
+    (e) => { $('qris-note').textContent = e.message; });
+};
 $('pay-close').onclick = () => $('pay').close();
 onSnapshot(collection(db, 'products'), (snap) => {
   products = snap.docs.map((d) => ({ id: d.id, ...d.data() })).filter((p) => p.active !== false);

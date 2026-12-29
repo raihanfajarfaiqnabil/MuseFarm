@@ -97,7 +97,6 @@ fun ColumnScope.Skills(prefs: SharedPreferences) {
         }
         if (premium) {
             Store(Modifier.weight(1f))
-            OpenStoreButton()
         } else {
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (selected.isEmpty()) item {

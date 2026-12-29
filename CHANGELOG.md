@@ -7,6 +7,7 @@ Semua perubahan penting Muse Workspace dicatat di sini. Susunannya mengikuti [Ke
 ## Android 0.7.9 - 2026-12-29
 
 - Bila pemeriksaan pembaruan gagal, penyebabnya ditampilkan, dan ada tombol ke halaman unduhan.
+- Login dan beli di toko tetap di dalam aplikasi, dengan tombol simpan QRIS.
 
 ## [0.7.9] - 2026-12-29
 

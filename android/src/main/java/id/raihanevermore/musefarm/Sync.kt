@@ -160,15 +160,20 @@ internal object Sync {
 
     var pending by mutableStateOf<Pending?>(null)
 
-    /** Langkah 1: akun Google. Sekaligus memeriksa apakah sudah terdaftar. */
-    suspend fun signIn(context: Context) = mutex.withLock {
-        check(profilesAvailable()) { "Perbarui Android System WebView sebelum menyalakan sinkronisasi." }
+    /** Token login Google lewat pemilih akun bawaan HP. `context` harus Activity. */
+    suspend fun googleIdToken(context: Context): String {
         val option = GetSignInWithGoogleOption.Builder(WEB_CLIENT_ID).build()
         val result = CredentialManager.create(context)
             .getCredential(context, GetCredentialRequest.Builder().addCredentialOption(option).build())
         val credential = result.credential
         check(credential is CustomCredential && credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL)
-        val idToken = GoogleIdTokenCredential.createFrom(credential.data).idToken
+        return GoogleIdTokenCredential.createFrom(credential.data).idToken
+    }
+
+    /** Langkah 1: akun Google. Sekaligus memeriksa apakah sudah terdaftar. */
+    suspend fun signIn(context: Context) = mutex.withLock {
+        check(profilesAvailable()) { "Perbarui Android System WebView sebelum menyalakan sinkronisasi." }
+        val idToken = googleIdToken(context)
         pending = withContext(Dispatchers.IO) {
             val login = cloud.signIn(idToken)
             val session = cloud.refresh(login.refreshToken)
