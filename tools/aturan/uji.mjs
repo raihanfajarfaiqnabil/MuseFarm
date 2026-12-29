@@ -42,4 +42,9 @@ await ok(deleteDoc(doc(anon, 'pairings', id)));
 await ok(setDoc(doc(a, 'pairings', id2), { box: 'x', at: at() }));
 await no(setDoc(doc(anon, 'pairings', 'c'.repeat(32)), { box: 'x', at: at() }));
 await no(setDoc(doc(anon, 'pairings', 'pendek'), { pub: 'k', at: at() }));
+const owner = (verified) => env.authenticatedContext('own' + verified,
+  { email: 'raihanfajarfaiqnabil@gmail.com', email_verified: verified }).firestore();
+await ok(setDoc(doc(owner(true), 'admins/owntrue'), {}));
+await no(setDoc(doc(owner(false), 'admins/ownfalse'), {}));
+await no(setDoc(doc(a, 'admins/ani'), {}));
 console.log('ATURAN LOLOS'); await env.cleanup(); process.exit(0);

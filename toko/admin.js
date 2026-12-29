@@ -1,5 +1,5 @@
 import { $, auth, collection, db, doc, el, getDoc, limit, onAuthStateChanged, onSnapshot, orderBy, query,
-  rupiah, serverTimestamp, signIn, signOut, writeBatch } from './common.js';
+  rupiah, serverTimestamp, setDoc, signIn, signOut, writeBatch } from './common.js';
 
 const note = (text) => { $('note').textContent = text; };
 const fail = (e) => note(e.message || 'Gagal.');
@@ -67,9 +67,15 @@ onAuthStateChanged(auth, async (user) => {
   note('');
   if (!user) return;
   try {
-    if (!(await getDoc(doc(db, 'admins', user.uid))).exists()) {
-      note(`Akun ${user.email} belum menjadi admin. Di Firestore, buat koleksi "admins" dengan ID dokumen: ${user.uid}`);
-      return;
+    const admin = doc(db, 'admins', user.uid);
+    if (!(await getDoc(admin)).exists()) {
+      // Aturan database hanya mengizinkan akun pemilik toko.
+      try {
+        await setDoc(admin, {});
+      } catch (_) {
+        note(`Akun ${user.email} bukan admin toko.`);
+        return;
+      }
     }
   } catch (e) { fail(e); return; }
   $('panel').hidden = false;

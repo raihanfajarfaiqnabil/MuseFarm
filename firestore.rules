@@ -2,7 +2,7 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null; }
-    // Admin ditetapkan dengan membuat dokumen admins/{uid} lewat konsol Firebase.
+    // Admin adalah pemilik dokumen admins/{uid}; hanya akun pemilik toko yang bisa membuatnya.
     function admin() { return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)); }
     function product(id) { return get(/databases/$(database)/documents/products/$(id)).data; }
     function mine(uid) { return signedIn() && request.auth.uid == uid; }
@@ -12,7 +12,9 @@ service cloud.firestore {
 
     match /admins/{uid} {
       allow get: if mine(uid);
-      allow write: if false;
+      allow create: if mine(uid) && request.auth.token.email_verified == true
+        && request.auth.token.email == 'raihanfajarfaiqnabil@gmail.com';
+      allow update, delete: if false;
     }
 
     // Katalog boleh dilihat siapa saja, isinya tidak.
