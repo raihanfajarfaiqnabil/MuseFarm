@@ -4,6 +4,16 @@ Semua perubahan penting Muse Workspace dicatat di sini. Susunannya mengikuti [Ke
 
 ## Belum dirilis
 
+## Android 0.1.0-beta16 - 2026-12-29
+
+- Ikon mata untuk melihat kata sandi sinkronisasi.
+- Kata sandi bisa disimpan di Google Password Manager dan diisikan lagi.
+
+## [0.7.4] - 2026-12-29
+
+- Ikon mata untuk melihat kata sandi sinkronisasi.
+- Browser bisa menyimpan kata sandi sinkronisasi.
+
 ## Android 0.1.0-beta15 - 2026-12-29
 
 - Masuk atau daftar: akun Google dulu, baru kata sandi sinkronisasi.

@@ -1,5 +1,8 @@
 package id.raihanevermore.musefarm
 
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.toggleable
 import android.content.Context
 import android.content.SharedPreferences
 import android.security.keystore.KeyGenParameterSpec
@@ -390,19 +393,35 @@ internal fun SyncSettings() {
         Text(pending.email, style = type.bodyLarge)
         Text(if (fresh) "Akun baru. Buat kata sandi sinkronisasi untuk melindungi datamu."
             else "Akun sudah terdaftar. Masukkan kata sandi sinkronisasimu.", style = type.bodyMedium)
-        OutlinedTextField(passphrase, { passphrase = it }, Modifier.fillMaxWidth(), singleLine = true,
-            label = { Text("Kata sandi sinkronisasi") },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-            visualTransformation = PasswordVisualTransformation(),
-            supportingText = if (fresh) {
-                { Text("Minimal 12 karakter. Tidak bisa dipulihkan bila lupa.") }
-            } else null)
-        if (fresh) OutlinedTextField(again, { again = it }, Modifier.fillMaxWidth(), singleLine = true,
-            label = { Text("Ulangi kata sandi") },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-            visualTransformation = PasswordVisualTransformation(),
+        var keep by remember { mutableStateOf(true) }
+        var missing by remember { mutableStateOf(false) }
+        // Akun lama: tawarkan kata sandi yang sudah disimpan.
+        if (!fresh) LaunchedEffect(pending) { savedPassword(context, pending.email)?.let { passphrase = it } }
+        PasswordField(passphrase, { passphrase = it }, "Kata sandi sinkronisasi",
+            hint = if (fresh) "Minimal 12 karakter. Tidak bisa dipulihkan bila lupa." else null)
+        if (fresh) PasswordField(again, { again = it }, "Ulangi kata sandi",
             isError = again.isNotEmpty() && again != passphrase)
-        Button({ run { Sync.connect(context, passphrase); passphrase = ""; again = "" } }, Modifier.fillMaxWidth(),
+        if (!fresh) TextButton({
+            run {
+                val found = savedPassword(context, pending.email)
+                missing = found == null
+                if (found != null) passphrase = found
+            }
+        }, enabled = !busy) { Text("Ambil dari Google Password Manager") }
+        if (missing) Text("Belum ada kata sandi tersimpan untuk akun ini.", style = type.bodySmall)
+        Row(Modifier.fillMaxWidth().toggleable(keep, role = Role.Checkbox) { keep = it },
+            verticalAlignment = Alignment.CenterVertically) {
+            Checkbox(keep, null)
+            Text("Simpan di Google Password Manager", Modifier.padding(start = 10.dp), style = type.bodyMedium)
+        }
+        Button({
+            run {
+                val secret = passphrase
+                Sync.connect(context, secret)
+                passphrase = ""; again = ""
+                if (keep) savePassword(context, pending.email, secret)
+            }
+        }, Modifier.fillMaxWidth(),
             enabled = !busy && passphrase.codePointCount(0, passphrase.length) >= 12 && (!fresh || again == passphrase)) {
             Text(if (fresh) "Buat akun" else "Masuk")
         }

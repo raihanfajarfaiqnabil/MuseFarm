@@ -36,6 +36,8 @@ function show(registered) {
   $('form').hidden = !account;
   if (!account) return;
   $('form').reset();
+  $('user').value = account.email;
+  $('pass').autocomplete = registered ? 'current-password' : 'new-password';
   $('again-row').hidden = registered;
   $('again').required = !registered;
   $('go').textContent = registered ? 'Masuk' : 'Buat akun';
@@ -58,6 +60,13 @@ async function google() {
     $('note').textContent = `Gagal: ${e.message}`;
   }
 }
+for (const button of document.querySelectorAll('.eye')) {
+  button.onclick = () => {
+    const input = $(button.dataset.for);
+    input.type = input.type === 'password' ? 'text' : 'password';
+    button.setAttribute('aria-pressed', String(input.type === 'text'));
+  };
+}
 $('login').onclick = google;
 $('register').onclick = google;
 $('other').onclick = () => { account = null; show(); $('note').textContent = ''; };
@@ -73,6 +82,10 @@ $('form').onsubmit = async (event) => {
   $('note').textContent = 'Menyambungkan…';
   try {
     await call('/api/sync', { ...account, passphrase });
+    // Tawarkan penyimpanan di pengelola kata sandi browser.
+    if (window.PasswordCredential) {
+      await navigator.credentials.store(new PasswordCredential({ id: account.email, password: passphrase })).catch(() => {});
+    }
     $('form').reset();
     $('form').hidden = true;
     $('note').textContent = `Tersambung sebagai ${account.email}. Sinkron berjalan otomatis.`;
