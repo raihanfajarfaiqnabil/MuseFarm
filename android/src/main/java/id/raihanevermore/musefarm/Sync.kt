@@ -119,6 +119,24 @@ internal object Sync {
 
     private fun store(context: Context) = context.getSharedPreferences("sync", Context.MODE_PRIVATE)
 
+    /** Data untuk perangkat baru yang sudah disetujui lewat QR. */
+    suspend fun handover(context: Context): Pair<CloudSession, JSONObject> = mutex.withLock {
+        val saved = store(context)
+        val refresh = checkNotNull(saved.getString("refresh", null)?.let(SyncVault::open)) { "Masuk lagi untuk sinkronisasi." }
+        val passphrase = checkNotNull(saved.getString("passphrase", null)?.let(SyncVault::open)) { "Masuk lagi untuk sinkronisasi." }
+        val session = withContext(Dispatchers.IO) { cloud.refresh(refresh) }
+        session to JSONObject().put("email", saved.getString("email", "")).put("refresh", session.refreshToken)
+            .put("passphrase", passphrase)
+    }
+
+    /** Masuk memakai data dari perangkat lain, tanpa login Google. */
+    suspend fun adopt(context: Context, address: String, refresh: String, passphrase: String) {
+        check(profilesAvailable()) { "Perbarui Android System WebView sebelum menyalakan sinkronisasi." }
+        val session = withContext(Dispatchers.IO) { cloud.refresh(refresh) }
+        pending = Pending(address, session, false)
+        connect(context, passphrase)
+    }
+
     /** Untuk fitur toko, yang juga berjalan saat aplikasi tidak dibuka. */
     fun refreshToken(context: Context): String? =
         store(context).getString("refresh", null)?.let(SyncVault::open)
@@ -447,4 +465,5 @@ internal fun SyncSettings() {
     if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
     val problem = failure.ifEmpty { Sync.error }
     if (problem.isNotEmpty()) Text(problem, color = MaterialTheme.colorScheme.error, style = type.bodySmall)
+    PairSection()
 }

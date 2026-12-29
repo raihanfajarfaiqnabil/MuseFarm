@@ -73,6 +73,31 @@ class Cloud(private val http: Http = realHttp) {
         return Login(json.optString("email"), json.getString("refreshToken"))
     }
 
+    class Slot(val public: String?, val box: String?)
+
+    fun pairRead(id: String): Slot {
+        val fields = call("GET", "$documents$database/pairings/$id?key=$API_KEY")?.optJSONObject("fields")
+        fun text(name: String) = fields?.optJSONObject(name)?.optString("stringValue")?.ifEmpty { null }
+        return Slot(text("pub"), text("box"))
+    }
+
+    /** `s` kosong untuk perangkat yang belum masuk; `existing` bila dokumennya sudah ada. */
+    fun pairWrite(s: CloudSession?, id: String, field: String, value: String, existing: Boolean) {
+        val write = JSONObject()
+            .put("update", JSONObject().put("name", "$database/pairings/$id")
+                .put("fields", JSONObject().put(field, JSONObject().put("stringValue", value))))
+            .put("currentDocument", JSONObject().put("exists", existing))
+        if (existing) write.put("updateMask", JSONObject().put("fieldPaths", JSONArray().put(field)))
+        else write.put("updateTransforms", JSONArray().put(
+            JSONObject().put("fieldPath", "at").put("setToServerValue", "REQUEST_TIME")))
+        checkNotNull(call("POST", "$documents$database:commit?key=$API_KEY",
+            JSONObject().put("writes", JSONArray().put(write)), s?.idToken))
+    }
+
+    fun pairDelete(id: String) {
+        runCatching { call("DELETE", "$documents$database/pairings/$id?key=$API_KEY") }
+    }
+
     fun isAdmin(s: CloudSession): Boolean = try {
         call("GET", "$documents$database/admins/${s.uid}", token = s.idToken) != null
     } catch (_: Rejected) {

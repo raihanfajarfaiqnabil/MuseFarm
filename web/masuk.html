@@ -13,6 +13,14 @@
     <div id="step-google">
       <p>Akun, sesi Muse, grup, skill, dan prompt dienkripsi di laptop ini lalu disamakan dengan device lain.</p>
       <p><button class="primary" id="login">Masuk dengan Google</button> <button id="register">Daftar dengan Google</button></p>
+      <p id="join-row"><button id="join">Masuk dengan QR (lewat HP)</button></p>
+    </div>
+    <p id="share-row" hidden><button id="share">Bagikan akun ke HP lewat QR</button></p>
+    <div id="qr-box" hidden>
+      <p id="qr-text"></p>
+      <img id="qr-image" alt="Kode QR" width="260" height="260">
+      <p><b id="qr-code"></b></p>
+      <p><button class="primary" id="qr-accept" hidden></button> <button id="qr-cancel">Batal</button></p>
     </div>
     <form id="form" hidden>
       <p id="who"></p>

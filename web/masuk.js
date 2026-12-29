@@ -15,6 +15,9 @@ const auth = initializeAuth(app, { persistence: inMemoryPersistence, popupRedire
 const ERRORS = {
   kata_sandi_salah: 'Kata sandi sinkronisasi salah.',
   kata_sandi_pendek: 'Kata sandi minimal 12 karakter.',
+  belum_masuk: 'Masuk dulu di laptop ini.',
+  pairing_habis: 'Kode sudah kedaluwarsa. Ulangi.',
+  pairing_gagal: 'Pairing gagal. Ulangi.',
   belum_terhubung: 'Browser ini belum terhubung ke MuseFarm. Buka MuseFarm dulu.',
   hanya_di_laptop: 'Ini hanya bisa dilakukan dari browser di laptop.',
   cloud_gagal: 'Cloud tidak terjangkau. Periksa internet, lalu coba lagi.',
@@ -90,9 +93,96 @@ $('form').onsubmit = async (event) => {
     $('form').hidden = true;
     $('note').textContent = `Tersambung sebagai ${account.email}. Sinkron berjalan otomatis.`;
     account = null;
+    await refreshButtons().catch(() => {});
   } catch (e) {
     $('note').textContent = `Gagal: ${e.message}`;
   } finally {
     $('go').disabled = false;
   }
 };
+
+// --- Login dan berbagi lewat QR ---
+let timer = 0;
+
+async function request(path, method = 'GET', body) {
+  const res = await fetch(path, { method, headers: body && { 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(ERRORS[data.error] ?? data.error ?? `HTTP ${res.status}`);
+  return data;
+}
+
+async function refreshButtons() {
+  const { linked, email } = await request('/api/sync');
+  $('step-google').hidden = linked;
+  $('share-row').hidden = !linked;
+  if (linked && !$('note').textContent) $('note').textContent = `Sudah masuk sebagai ${email}.`;
+}
+
+function stopPairing() {
+  clearTimeout(timer);
+  timer = 0;
+  $('qr-box').hidden = true;
+}
+
+async function startPairing(share) {
+  stopPairing();
+  $('note').textContent = '';
+  try {
+    const { qr, code } = await request('/api/sync/pair', 'POST', { share });
+    $('qr-image').src = `data:image/svg+xml,${encodeURIComponent(qr)}`;
+    $('qr-image').hidden = false;
+    $('qr-code').textContent = code ? `Angka: ${code}` : '';
+    $('qr-text').textContent = share
+      ? 'Di HP baru, buka Setelan lalu tekan "Pindai QR". Jangan kirim gambar kode ini ke siapa pun.'
+      : 'Di HP yang sudah masuk, buka Setelan lalu tekan "Pindai QR perangkat baru".';
+    $('qr-accept').hidden = true;
+    $('qr-box').hidden = false;
+    timer = setTimeout(poll, 2000, share);
+  } catch (e) {
+    $('note').textContent = `Gagal: ${e.message}`;
+  }
+}
+
+async function poll(share) {
+  try {
+    const status = await request('/api/sync/pair');
+    if ($('qr-box').hidden) return;
+    if (status.state === 'habis') {
+      stopPairing();
+      $('note').textContent = ERRORS.pairing_habis;
+      return;
+    }
+    if (status.state === 'cocokkan') {
+      $('qr-image').hidden = true;
+      $('qr-code').textContent = share ? `Angka: ${status.code}` : '';
+      $('qr-text').textContent = share
+        ? 'Perangkat baru akan mendapat semua akun dan sesi login. Izinkan hanya bila angkanya sama.'
+        : `Masuk sebagai ${status.email}? Lanjutkan hanya bila ini akunmu.`;
+      $('qr-accept').textContent = share ? 'Izinkan' : 'Masuk';
+      $('qr-accept').hidden = false;
+      return;
+    }
+    timer = setTimeout(poll, 2000, share);
+  } catch (e) {
+    stopPairing();
+    $('note').textContent = `Gagal: ${e.message}`;
+  }
+}
+
+$('join').onclick = () => startPairing(false);
+$('share').onclick = () => startPairing(true);
+$('qr-cancel').onclick = () => { stopPairing(); request('/api/sync/pair', 'DELETE').catch(() => {}); };
+$('qr-accept').onclick = async () => {
+  $('qr-accept').hidden = true;
+  try {
+    await request('/api/sync/pair/accept', 'POST');
+    stopPairing();
+    $('note').textContent = '';
+    await refreshButtons();
+    $('note').textContent = 'Berhasil.';
+  } catch (e) {
+    stopPairing();
+    $('note').textContent = `Gagal: ${e.message}`;
+  }
+};
+refreshButtons().catch(() => {});

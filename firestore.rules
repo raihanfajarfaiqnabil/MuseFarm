@@ -51,5 +51,22 @@ service cloud.firestore {
       allow write: if admin();
     }
     match /sales/{id} { allow read, write: if admin(); }
+
+    // Titipan sementara untuk login lewat QR. ID acaknya hanya ada di kode QR.
+    match /pairings/{id} {
+      function fields() { return request.resource.data.keys(); }
+      function sealed() {
+        return signedIn() && request.resource.data.box is string && request.resource.data.box.size() < 8000;
+      }
+      allow get, delete: if id.size() == 32;
+      allow create: if id.size() == 32 && request.resource.data.at == request.time
+        && ((fields().hasOnly(['pub', 'at']) && request.resource.data.pub is string
+              && request.resource.data.pub.size() < 200)
+          || (fields().hasOnly(['box', 'at']) && sealed()));
+      // Hanya bisa diisi sekali, dalam dua menit.
+      allow update: if sealed() && !('box' in resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['box'])
+        && resource.data.at > request.time - duration.value(2, 'm');
+    }
   }
 }

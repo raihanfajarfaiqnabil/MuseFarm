@@ -4,6 +4,14 @@ Semua perubahan penting Muse Workspace dicatat di sini. Susunannya mengikuti [Ke
 
 ## Belum dirilis
 
+## Android 0.7.7 - 2026-12-29
+
+- Masuk tanpa Google lewat QR, dan bagikan akun ke perangkat baru dengan memindai.
+
+## [0.7.7] - 2026-12-29
+
+- Masuk lewat QR dari HP, dan bagikan akun ke HP lewat QR.
+
 ## Android 0.7.6 - 2026-12-29
 
 - Tab Premium di menu Skills, berisi toko prompt dan skill.

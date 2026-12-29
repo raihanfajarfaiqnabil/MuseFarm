@@ -450,6 +450,8 @@ pub fn router<E: Engine>(app: Arc<App<E>>) -> Router {
         .route("/sync", get(sync_status).post(sync_connect).delete(sync_disconnect))
         .route("/sync/now", post(sync_now))
         .route("/sync/check", post(sync_check))
+        .route("/sync/pair", get(pair_poll).post(pair_start).delete(pair_cancel))
+        .route("/sync/pair/accept", post(pair_accept))
         .route("/restore", post(restore).layer(DefaultBodyLimit::max(32 * 1024 * 1024)))
         .fallback(|| async { Failure::not_found() })
         .layer(middleware::from_fn_with_state(app.clone(), require_device::<E>))
@@ -521,6 +523,8 @@ async fn require_device<E: Engine>(State(app): Shared<E>, mut request: Request, 
             | "/sync"
             | "/sync/now"
             | "/sync/check"
+            | "/sync/pair"
+            | "/sync/pair/accept"
             | "/agents"
             | "/skills/scan"
             | "/network"
@@ -1876,6 +1880,33 @@ async fn sync_now<E: Engine>(State(app): Shared<E>) -> Json<cloud_sync::Status> 
     app.sync.refresh_now().await;
     cloud_sync::once(&app).await;
     Json(app.sync.status())
+}
+
+#[derive(Deserialize)]
+struct PairStart {
+    share: bool,
+}
+
+async fn pair_start<E: Engine>(State(app): Shared<E>, Json(body): Json<PairStart>) -> Outcome<Json<Value>> {
+    let (text, code) = app.sync.pair_start(body.share).await.map_err(Failure::bad)?;
+    let qr = qrcode::QrCode::new(&text)
+        .map(|q| q.render::<qrcode::render::svg::Color>().min_dimensions(260, 260).build())
+        .map_err(|_| Failure::bad("pairing_gagal"))?;
+    Ok(Json(json!({ "qr": qr, "code": code })))
+}
+
+async fn pair_poll<E: Engine>(State(app): Shared<E>) -> Outcome<Json<cloud_sync::PairStatus>> {
+    Ok(Json(app.sync.pair_poll().await.map_err(Failure::bad)?))
+}
+
+async fn pair_accept<E: Engine>(State(app): Shared<E>) -> Outcome {
+    app.sync.pair_accept().await.map_err(Failure::bad)?;
+    done()
+}
+
+async fn pair_cancel<E: Engine>(State(app): Shared<E>) -> Outcome {
+    app.sync.pair_cancel().await;
+    done()
 }
 
 async fn restore_trash<E: Engine>(State(app): Shared<E>, Path(id): Path<String>) -> Outcome {

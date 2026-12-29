@@ -6,6 +6,7 @@ use crate::{
     dpapi,
     engine::Engine,
 };
+use muse_cloud::pair;
 use muse_cloud::{ledger::Ledger, Cloud, CloudError, Session};
 use muse_core::{
     backup::SavedCookie,
@@ -26,6 +27,7 @@ const EVERY: Duration = Duration::from_secs(10);
 const COOKIES_FOR: Duration = Duration::from_secs(15 * 60);
 /// Token Firebase berlaku satu jam.
 const SESSION_FOR: Duration = Duration::from_secs(45 * 60);
+const PAIR_FOR: Duration = Duration::from_secs(2 * 60);
 
 #[derive(Serialize, Deserialize, Clone)]
 struct Saved {
@@ -68,6 +70,32 @@ struct Live {
     pending: bool,
 }
 
+/// Data yang dipindahkan ke perangkat baru. Bentuknya sama dengan di `Pair.kt`.
+#[derive(Serialize, Deserialize)]
+struct Handover {
+    email: String,
+    refresh: String,
+    passphrase: String,
+}
+
+enum Pairing {
+    Join { id: String, keys: pair::Keypair, data: Option<Handover> },
+    Share { id: String, theirs: Option<String> },
+}
+
+#[derive(Serialize)]
+pub struct PairStatus {
+    pub state: &'static str,
+    pub code: String,
+    pub email: String,
+}
+
+impl PairStatus {
+    fn of(state: &'static str) -> Self {
+        Self { state, code: String::new(), email: String::new() }
+    }
+}
+
 #[derive(Default)]
 struct Link {
     saved: Option<Saved>,
@@ -77,6 +105,7 @@ struct Link {
 }
 
 pub struct Syncer {
+    pairing: tokio::sync::Mutex<Option<(Instant, Pairing)>>,
     path: PathBuf,
     cloud: Cloud,
     link: tokio::sync::Mutex<Link>,
@@ -109,6 +138,7 @@ impl Syncer {
             ..Default::default()
         };
         Self {
+            pairing: Default::default(),
             path,
             cloud: Cloud::default(),
             link: tokio::sync::Mutex::new(Link { saved, ledger, ..Default::default() }),
@@ -159,6 +189,98 @@ impl Syncer {
         self.persist(&mut link)?;
         *self.status.lock().unwrap() = Status { linked: true, email, ..Default::default() };
         Ok(())
+    }
+
+    /// Menampilkan QR: sebagai perangkat baru, atau membagikan akun bila `share`.
+    pub async fn pair_start(&self, share: bool) -> Result<(String, Option<String>), &'static str> {
+        let id = pair::new_id();
+        let (text, code, state) = if share {
+            if self.link.lock().await.saved.is_none() {
+                return Err("belum_masuk");
+            }
+            (format!("musefarm://pair?id={id}"), None, Pairing::Share { id, theirs: None })
+        } else {
+            let keys = pair::Keypair::new();
+            let public = keys.public();
+            let code = pair::code(&id, &public);
+            (
+                format!("musefarm://pair?id={id}&k={public}"),
+                Some(code),
+                Pairing::Join { id, keys, data: None },
+            )
+        };
+        *self.pairing.lock().await = Some((Instant::now(), state));
+        Ok((text, code))
+    }
+
+    pub async fn pair_cancel(&self) {
+        *self.pairing.lock().await = None;
+    }
+
+    /// `tunggu`, `cocokkan` (menunggu persetujuan di sini), atau `habis`.
+    pub async fn pair_poll(&self) -> Result<PairStatus, &'static str> {
+        let mut pairing = self.pairing.lock().await;
+        let Some((since, state)) = pairing.as_mut() else { return Ok(PairStatus::of("habis")) };
+        if since.elapsed() > PAIR_FOR {
+            *pairing = None;
+            return Ok(PairStatus::of("habis"));
+        }
+        match state {
+            Pairing::Share { id, theirs } => {
+                if theirs.is_none() {
+                    *theirs = self.cloud.pair_read(id).await.map_err(|e| code(&e))?.public;
+                }
+                Ok(match theirs {
+                    Some(public) => PairStatus { code: pair::code(id, public), ..PairStatus::of("cocokkan") },
+                    None => PairStatus::of("tunggu"),
+                })
+            }
+            Pairing::Join { id, keys, data } => {
+                if data.is_none() {
+                    if let Some(sealed) = self.cloud.pair_read(id).await.map_err(|e| code(&e))?.sealed {
+                        let opened = pair::open(id, keys, &sealed)
+                            .and_then(|bytes| serde_json::from_slice(&bytes).ok());
+                        self.cloud.pair_delete(id).await;
+                        *data = Some(opened.ok_or("pairing_gagal")?);
+                    }
+                }
+                Ok(match data {
+                    Some(d) => PairStatus { email: d.email.clone(), ..PairStatus::of("cocokkan") },
+                    None => PairStatus::of("tunggu"),
+                })
+            }
+        }
+    }
+
+    /// Persetujuan pemilik: memberi akses, atau masuk dengan akun yang diterima.
+    pub async fn pair_accept(&self) -> Result<(), &'static str> {
+        let Some((since, state)) = self.pairing.lock().await.take() else { return Err("pairing_habis") };
+        if since.elapsed() > PAIR_FOR {
+            return Err("pairing_habis");
+        }
+        match state {
+            Pairing::Join { data: Some(d), .. } => self.connect(d.email, &d.refresh, &d.passphrase).await,
+            Pairing::Share { id, theirs: Some(public) } => {
+                let (session, data) = {
+                    let link = self.link.lock().await;
+                    let saved = link.saved.as_ref().ok_or("belum_masuk")?;
+                    let refresh = dpapi::open(&saved.refresh).ok_or("login_cloud_berakhir")?;
+                    let passphrase = dpapi::open(&saved.passphrase).ok_or("kata_sandi_salah")?;
+                    let session = self.cloud.refresh(&refresh).await.map_err(|e| code(&e))?;
+                    let data = Handover {
+                        email: saved.email.clone(),
+                        refresh: session.refresh_token.clone(),
+                        passphrase,
+                    };
+                    (session, data)
+                };
+                let json = serde_json::to_vec(&data).map_err(|_| "pairing_gagal")?;
+                let sealed = pair::seal(&id, &public, &json).ok_or("pairing_gagal")?;
+                let sent = self.cloud.pair_write(Some(&session), &id, "box", &sealed, true).await;
+                sent.map_err(|e| code(&e))
+            }
+            _ => Err("pairing_habis"),
+        }
     }
 
     /// Data di device ini dan di cloud dibiarkan.
