@@ -7,7 +7,8 @@ exit /b
 
 #PS#BEGIN
 $ErrorActionPreference = 'Stop'
-$folder = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'MuseFarm-kunci'
+# Di luar Documents: folder itu sering dialihkan ke OneDrive atau dijaga Windows.
+$folder = Join-Path $env:USERPROFILE 'MuseFarm-kunci'
 $store = Join-Path $folder 'debug.keystore'
 
 function Find-Keytool {
