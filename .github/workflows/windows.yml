@@ -60,7 +60,12 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create $env:GITHUB_REF_NAME (Get-Item target/release/bundle/nsis/*.exe).FullName --title "Windows $env:GITHUB_REF_NAME" --generate-notes
+        # Rilis yang sudah dibuat lewat web cukup ditambahi berkas.
+        run: |
+          $setup = (Get-Item target/release/bundle/nsis/*.exe).FullName
+          gh release view $env:GITHUB_REF_NAME *> $null
+          if ($LASTEXITCODE -eq 0) { gh release upload $env:GITHUB_REF_NAME $setup --clobber }
+          else { gh release create $env:GITHUB_REF_NAME $setup --title "Windows $env:GITHUB_REF_NAME" --generate-notes }
 
   android:
     runs-on: ubuntu-latest
@@ -96,4 +101,9 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/android-v')
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" android/build/outputs/apk/beta/*.apk --title "Android ${GITHUB_REF_NAME#android-v}" --generate-notes --latest=false
+        run: |
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" android/build/outputs/apk/beta/*.apk --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" android/build/outputs/apk/beta/*.apk --title "Android ${GITHUB_REF_NAME#android-v}" --generate-notes --latest=false
+          fi
