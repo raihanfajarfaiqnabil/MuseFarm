@@ -61,10 +61,13 @@ else lightColorScheme(
     surfaceContainerHigh = Color.White, surfaceContainerHighest = Color(0xFFE9E9EE),
     outlineVariant = Color(0xFFDEDEE5), error = Color(0xFFB3263F))
 
+/** Seluruh tampilan sedikit dirapatkan; ukuran huruf pilihan pemilik HP tetap dipakai. */
+internal const val COMPACT = .9f
+
 internal val lettering = Typography().run {
-    copy(headlineSmall = headlineSmall.copy(fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-.7).sp),
-        titleLarge = titleLarge.copy(fontSize = 25.sp, lineHeight = 31.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-.6).sp),
-        titleMedium = titleMedium.copy(fontSize = 17.sp, fontWeight = FontWeight.Bold, letterSpacing = (-.2).sp),
+    copy(headlineSmall = headlineSmall.copy(fontSize = 24.sp, lineHeight = 30.sp, fontWeight = FontWeight.Bold, letterSpacing = (-.4).sp),
+        titleLarge = titleLarge.copy(fontSize = 21.sp, lineHeight = 27.sp, fontWeight = FontWeight.Bold, letterSpacing = (-.4).sp),
+        titleMedium = titleMedium.copy(fontSize = 15.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-.2).sp),
         titleSmall = titleSmall.copy(fontWeight = FontWeight.Bold))
 }
 internal val corners = Shapes(small = RoundedCornerShape(12.dp), medium = RoundedCornerShape(18.dp),

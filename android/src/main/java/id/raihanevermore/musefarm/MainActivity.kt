@@ -122,6 +122,9 @@ class MainActivity : ComponentActivity() {
             }
             var welcomed by remember { mutableStateOf(prefs.getBoolean("welcomed", false)) }
             val colors = themeColors(night)
+            val screen = androidx.compose.ui.platform.LocalDensity.current
+            val compact = androidx.compose.ui.unit.Density(screen.density * COMPACT, screen.fontScale)
+            androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides compact) {
             MaterialTheme(colors, corners, lettering) {
                 Surface(Modifier.fillMaxSize(), color = shell, contentColor = shellText) {
                     if (AppLock.locked) Surface(Modifier.fillMaxSize(), color = colors.background) { LockScreen() }
@@ -132,6 +135,7 @@ class MainActivity : ComponentActivity() {
                         chooseTheme(prefs, !night)
                     } }
                 }
+            }
             }
         }
     }
