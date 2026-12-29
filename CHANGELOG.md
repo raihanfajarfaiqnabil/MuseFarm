@@ -11,10 +11,12 @@ Semua perubahan penting Muse Workspace dicatat di sini. Susunannya mengikuti [Ke
 - Tombol, teks, dan kartu dibuat lebih ringkas.
 - Petunjuk cara memakai skill dan prompt cepat lewat tanda / di chat.
 - Tautan Instagram developer di Setelan.
+- Pembaruan diperiksa otomatis saat aplikasi dibuka dan ditawarkan di layar.
 
 ## [0.7.5] - 2026-12-29
 
 - Tautan Instagram developer di Pengaturan.
+- Versi baru kini ditawarkan lewat jendela di tengah layar.
 - Pemeriksaan pembaruan tidak lagi bergantung pada tanda "Latest" di GitHub.
 
 ## Android 0.1.0-beta16 - 2026-12-29

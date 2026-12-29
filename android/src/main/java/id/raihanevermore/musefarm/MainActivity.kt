@@ -131,7 +131,7 @@ class MainActivity : ComponentActivity() {
                     else if (!welcomed) Surface(Modifier.fillMaxSize(), color = colors.background) {
                         Welcome { prefs.edit().putBoolean("welcomed", true).apply(); welcomed = true }
                     }
-                    else Column(Modifier.safeDrawingPadding().imePadding()) { Workspace(prefs, night, resumed, openTarget, { openTarget = null }) {
+                    else Column(Modifier.safeDrawingPadding().imePadding()) { UpdatePrompt(resumed); Workspace(prefs, night, resumed, openTarget, { openTarget = null }) {
                         chooseTheme(prefs, !night)
                     } }
                 }

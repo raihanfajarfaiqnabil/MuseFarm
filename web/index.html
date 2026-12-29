@@ -58,11 +58,6 @@
         <button class="primary" id="add-account" data-icon="plus" aria-label="Tambah akun">Tambah</button>
         <button id="refresh-all" class="bare" data-icon="refresh" title="Perbarui semua" aria-label="Perbarui semua"></button>
       </header>
-      <div id="update" role="status" hidden>
-        <p><b id="update-text"></b> <span id="update-now"></span></p>
-        <a class="button" href="https://github.com/raihanfajarfaiqnabil/MuseFarm/releases/latest" target="_blank" rel="noopener noreferrer">Unduh update</a>
-        <button class="bare" id="update-close" data-icon="close" aria-label="Tutup saran update" title="Tutup"></button>
-      </div>
       <div class="search" data-icon="search">
         <input id="account-search" type="search" placeholder="Cari akun atau tag" aria-label="Cari akun atau tag" autocomplete="off">
       </div>
@@ -314,6 +309,14 @@
   <dialog id="quick" aria-label="Cari cepat">
     <input id="quick-input" type="search" placeholder="Cari akun atau menu" aria-label="Cari akun atau menu" autocomplete="off">
     <ul id="quick-list"></ul>
+  </dialog>
+  <dialog id="update" aria-labelledby="update-text">
+    <h2 id="update-text"></h2>
+    <p id="update-now"></p>
+    <div class="row">
+      <a class="button primary" id="update-get" target="_blank" rel="noopener noreferrer">Perbarui</a>
+      <button class="bare" id="update-close">Nanti</button>
+    </div>
   </dialog>
 </body>
 </html>

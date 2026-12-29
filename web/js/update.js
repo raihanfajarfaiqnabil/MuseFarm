@@ -5,6 +5,9 @@ const LATEST = 'https://api.github.com/repos/raihanfajarfaiqnabil/MuseFarm/relea
 const RECHECK_MS = 6 * 60 * 60 * 1000;
 let updateCheckedAt = 0;
 let latest = null;
+let installer = '';
+/** "Nanti" berlaku sampai aplikasi ditutup. */
+let skipped = null;
 
 /** Benar bila `a` lebih baru dari `b`, misalnya 0.10.0 dari 0.9.0. */
 function newer(a, b) {
@@ -18,9 +21,12 @@ function renderUpdate() {
   $('version').textContent = `Versi ${state.version}${available ? `. Versi ${latest} sudah tersedia.` : latest ? ', sudah yang terbaru.' : ''}`;
   $('version-link').hidden = !available;
   // Pemasangan hanya bisa dilakukan di laptop.
-  $('update').hidden = !available || !state.local || localStorage.getItem('update-ditutup') === latest;
+  const ask = Boolean(available && state.local && skipped !== latest);
   $('update-text').textContent = available ? `Versi ${latest} tersedia` : '';
-  $('update-now').textContent = `Sekarang memakai ${state.version}.`;
+  $('update-now').textContent = `Sekarang memakai ${state.version}. Unduh lalu jalankan installernya; data tidak hilang.`;
+  if (installer) $('update-get').href = installer;
+  if (ask && !$('update').open) $('update').showModal();
+  else if (!ask && $('update').open) $('update').close();
 }
 /** Hanya memeriksa dan memberi tahu. Pengunduhan selalu dilakukan pemilik. */
 async function checkUpdate() {
@@ -29,14 +35,21 @@ async function checkUpdate() {
   try {
     const res = await fetch(LATEST);
     if (!res.ok) throw new Error(res.status);
-    latest = (await res.json())
-      .filter((r) => !r.draft && r.assets.some((a) => a.name.endsWith('.exe')))
-      .map((r) => /^v(\d+\.\d+\.\d+)$/.exec(r.tag_name)?.[1])
-      .filter(Boolean)
-      .reduce((best, v) => (!best || newer(v, best) ? v : best), null);
+    let best = null;
+    for (const release of await res.json()) {
+      const version = /^v(\d+\.\d+\.\d+)$/.exec(release.tag_name)?.[1];
+      const file = release.assets.find((a) => a.name.endsWith('.exe'));
+      if (release.draft || !version || !file || (best && !newer(version, best))) continue;
+      best = version;
+      installer = file.browser_download_url;
+    }
+    latest = best;
   } catch (_) {
     updateCheckedAt = 0;
   }
   renderUpdate();
 }
-$('update-close').onclick = () => { localStorage.setItem('update-ditutup', latest); renderUpdate(); };
+const skipUpdate = () => { skipped = latest; renderUpdate(); };
+$('update-close').onclick = skipUpdate;
+$('update-get').onclick = () => setTimeout(skipUpdate);
+$('update').addEventListener('cancel', skipUpdate);

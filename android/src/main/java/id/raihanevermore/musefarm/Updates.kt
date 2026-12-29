@@ -154,3 +154,47 @@ internal fun UpdateSettings() {
         OutlinedButton({ retry++ }, enabled = !checking && Routes.general) { Text("Periksa pembaruan") }
     }
 }
+
+private const val recheckMs = 6 * 60 * 60 * 1000L
+private var checkedAt = 0L
+private var skipped: String? = null
+
+/** Memeriksa sendiri saat aplikasi dibuka; "Nanti" berlaku sampai aplikasi ditutup. */
+@Composable
+internal fun UpdatePrompt(resumed: Boolean) {
+    val context = LocalContext.current
+    var available by remember { mutableStateOf<AndroidVersion?>(null) }
+
+    LaunchedEffect(resumed, Routes.general) {
+        val now = System.currentTimeMillis()
+        if (!resumed || !Routes.general || (checkedAt != 0L && now - checkedAt < recheckMs)) return@LaunchedEffect
+        val current = androidVersion(context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty())
+            ?: return@LaunchedEffect
+        try {
+            val latest = withContext(Dispatchers.IO) { latestAndroid() }
+            checkedAt = now
+            available = latest.takeIf { it > current && it.name != skipped }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // Dicoba lagi saat aplikasi dibuka berikutnya.
+        }
+    }
+
+    val update = available ?: return
+    val later = { skipped = update.name; available = null }
+    AlertDialog(later, title = { Text("Pembaruan tersedia") },
+        text = { Text("MuseFarm ${update.name} sudah terbit. Unduh berkasnya, lalu pasang di atas aplikasi ini. Data tidak hilang.") },
+        dismissButton = { TextButton(later) { Text("Nanti") } },
+        confirmButton = {
+            TextButton({
+                val url = "https://github.com/raihanfajarfaiqnabil/MuseFarm/releases/download/android-v${update.name}/MuseFarm-beta.apk"
+                try {
+                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                    later()
+                } catch (_: ActivityNotFoundException) {
+                    later()
+                }
+            }) { Text("Perbarui") }
+        })
+}
