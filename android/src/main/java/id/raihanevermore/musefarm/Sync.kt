@@ -45,7 +45,7 @@ private const val COOKIES_FOR = 15 * 60_000L
 private const val SESSION_FOR = 45 * 60_000L
 
 /** Menyegel rahasia dengan kunci yang tidak bisa keluar dari HP ini. */
-private object SyncVault {
+internal object SyncVault {
     private const val ALIAS = "musefarm-sync"
 
     private fun key(): SecretKey {
