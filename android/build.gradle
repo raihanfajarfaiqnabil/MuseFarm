@@ -14,6 +14,13 @@ android {
         versionCode 18
         versionName '0.1.0-beta12'
     }
+    // Di GitHub Actions letak kunci ditentukan lewat variabel ini. Tanpa itu dipakai kunci debug lokal.
+    signingConfigs {
+        debug {
+            def kunci = System.getenv('MUSEFARM_KEYSTORE')
+            if (kunci) storeFile file(kunci)
+        }
+    }
     buildTypes {
         // Pertahankan tanda tangan alfa agar pemasangan beta tidak menghapus profil.
         beta {
