@@ -384,6 +384,10 @@ internal object Sync {
 
 @Composable
 internal fun SyncSettings() {
+    if (!profilesAvailable()) {
+        WebViewHelp()
+        return
+    }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var passphrase by remember { mutableStateOf("") }

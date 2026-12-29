@@ -7,6 +7,7 @@ Semua perubahan penting Muse Workspace dicatat di sini. Susunannya mengikuti [Ke
 ## Android 0.7.7 - 2026-12-29
 
 - Masuk tanpa Google lewat QR, dan bagikan akun ke perangkat baru dengan memindai.
+- Bila WebView HP terlalu lama, muncul penjelasan dan tombol untuk memperbaruinya.
 
 ## [0.7.7] - 2026-12-29
 
