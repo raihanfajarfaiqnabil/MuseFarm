@@ -95,6 +95,28 @@ pub struct Data {
     pub mute: bool,
     /// Persetujuan di Muse ditekan otomatis. Mati kecuali pemilik menyalakannya sendiri.
     pub auto_approve: bool,
+    /// Akun yang dihapus, masih bisa dipulihkan selama `TRASH_MS`.
+    pub trash: Vec<Trashed>,
+}
+
+pub const TRASH_MS: i64 = 30 * 24 * 60 * 60 * 1000;
+
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Trashed {
+    pub id: String,
+    pub alias: String,
+    pub tags: Vec<String>,
+    pub pinned: bool,
+    pub deleted_ms: i64,
+    /// Cookie sesi yang sudah disegel; kosong bila tidak terbaca.
+    pub sealed_cookies: String,
+}
+
+impl Data {
+    pub fn purge_trash(&mut self, now_ms: i64) {
+        self.trash.retain(|t| now_ms - t.deleted_ms < TRASH_MS);
+    }
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
@@ -195,4 +217,19 @@ pub struct Group {
     pub members: Vec<String>,
     pub roles: BTreeMap<String, String>,
     pub messages: Vec<GroupMessage>,
+}
+
+#[cfg(test)]
+mod trash_tests {
+    use super::*;
+
+    #[test]
+    fn sampah_dibuang_setelah_30_hari() {
+        let old = Trashed { id: "lama".into(), deleted_ms: 0, ..Default::default() };
+        let new = Trashed { id: "baru".into(), deleted_ms: 1, ..Default::default() };
+        let mut data = Data { trash: vec![old, new], ..Default::default() };
+        data.purge_trash(TRASH_MS);
+        assert_eq!(data.trash.len(), 1);
+        assert_eq!(data.trash[0].id, "baru");
+    }
 }

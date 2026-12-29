@@ -9,12 +9,14 @@ Semua perubahan penting Muse Workspace dicatat di sini. Susunannya mengikuti [Ke
 - Tema biru dan logo MuseFarm di dalam aplikasi.
 - Kunci aplikasi dengan sidik jari atau PIN HP; tangkapan layar diblokir saat kunci aktif.
 - Sinkronisasi antar-device terenkripsi, dengan tombol Sinkronkan sekarang.
+- Sampah akun: akun yang dihapus bisa dipulihkan selama 30 hari.
 - Smart Group ikut tersinkron. Perbarui semua device sebelum memakainya, karena versi lama akan menghapus grup dari cloud.
 
 ## [0.7.1] - 2026-12-29
 
 - Tema biru dan logo MuseFarm di seluruh tampilan.
 - Tombol Sinkronkan sekarang serta jumlah akun dan sesi tersimpan.
+- Sampah akun: akun yang dihapus bisa dipulihkan selama 30 hari.
 - Grup ikut tersinkron (tanpa agen dan riwayat obrolan). Perbarui semua device sebelum memakainya, karena versi lama akan menghapus grup dari cloud.
 - Aplikasi berganti nama menjadi MuseFarm, dikembangkan dari Muse Workspace.
 - Katalog produk Premium dihapus.

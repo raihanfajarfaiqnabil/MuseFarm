@@ -419,7 +419,7 @@ function setDirect(a, direct) {
 function removeAccount(a) {
   ask({
     title: `Hapus ${a.alias}?`, ok: 'Hapus akun', danger: true,
-    body: [h('p', { textContent: 'Sesi login akun ini dihapus dari laptop. Akun Muse dan obrolannya tidak ikut terhapus.' })],
+    body: [h('p', { textContent: 'Akun dipindah ke Sampah dan bisa dipulihkan selama 30 hari. Akun Muse dan obrolannya tidak ikut terhapus.' })],
     submit: async () => {
       await api('DELETE', `/accounts/${a.id}`);
       state.accounts = state.accounts.filter((x) => x.id !== a.id);
@@ -428,6 +428,8 @@ function removeAccount(a) {
       if (current === a.id) select(state.accounts[0]?.id ?? null);
       renderAccounts();
       renderTasks();
+      state.trash = (await api('GET', '/state')).trash;
+      renderTrash();
     },
   });
 }

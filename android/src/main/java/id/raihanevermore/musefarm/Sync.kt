@@ -224,6 +224,21 @@ internal object Sync {
         return next
     }
 
+    /** Untuk Sampah: cookie sesi dibaca sebelum profilnya dihapus. */
+    internal fun sessionOf(id: String) = cookies(id)
+
+    internal fun restoreSession(id: String, cookies: JSONArray) {
+        cookieCache.remove(id)
+        if (cookies.length() == 0 || !profilesAvailable()) return
+        val jar = jar(id)
+        jar.setAcceptCookie(true)
+        for (i in 0 until cookies.length()) {
+            setCookieLine(cookies.getJSONObject(i))?.let { jar.setCookie(HOME, it, null) }
+        }
+        jar.flush()
+        renewed = renewed + id
+    }
+
     private fun jar(id: String): CookieManager =
         if (id == "default") CookieManager.getInstance()
         else ProfileStore.getInstance().getOrCreateProfile(id).cookieManager

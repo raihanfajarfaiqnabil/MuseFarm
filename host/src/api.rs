@@ -21,10 +21,10 @@ use base64::{engine::general_purpose::STANDARD, Engine as _};
 use muse_core::{
     alert::Alert,
     auth::{self, Pairing},
-    backup::{self, Backup, BackupError},
+    backup::{self, Backup, BackupError, SavedCookie},
     model::{
         Account, Agent, AgentKind, Data, Device, Group, GroupMode, Network, NetworkKind, Prompt, Skill,
-        TaskList,
+        TaskList, Trashed,
     },
     new_id, quota, skills,
     store::{self, StoreError},
@@ -313,8 +313,14 @@ impl<E: Engine> App<E> {
     pub async fn delete_account(&self, id: &str) -> Outcome<()> {
         let lock = self.lock(id);
         let _turn = lock.lock().await;
+        let trashed = self.trashed(id).await;
         self.engine.remove(id).await?;
         self.update(|d| {
+            d.purge_trash(now_ms());
+            if let Some(item) = trashed {
+                d.trash.retain(|t| t.id != *id);
+                d.trash.push(item);
+            }
             d.accounts.retain(|a| a.id != *id);
             d.account_networks.remove(id);
             for group in &mut d.groups {
@@ -328,6 +334,46 @@ impl<E: Engine> App<E> {
         self.unread.lock().unwrap().remove(id);
         self.peers.lock().unwrap().remove(id);
         Ok(())
+    }
+
+    /// Salinan akun untuk Sampah, dibaca sebelum profilnya dihapus.
+    async fn trashed(&self, id: &str) -> Option<Trashed> {
+        let account = self.snapshot().accounts.into_iter().find(|a| a.id == id)?;
+        let cookies = match account.logged_in {
+            Some(false) => Vec::new(),
+            _ => self.engine.cookies(id).await.unwrap_or_default(),
+        };
+        let sealed_cookies = (!cookies.is_empty())
+            .then(|| serde_json::to_string(&cookies).ok().and_then(|json| dpapi::seal(&json)))
+            .flatten()
+            .unwrap_or_default();
+        let Account { id, alias, tags, pinned, .. } = account;
+        Some(Trashed { id, alias, tags, pinned, deleted_ms: now_ms(), sealed_cookies })
+    }
+
+    async fn restore_account(&self, id: &str) -> Outcome<()> {
+        let lock = self.lock(id);
+        let _turn = lock.lock().await;
+        let data = self.snapshot();
+        let Some(item) = data.trash.into_iter().find(|t| t.id == id) else {
+            return Err(Failure::not_found());
+        };
+        let exists = data.accounts.iter().any(|a| a.id == id);
+        let cookies: Vec<SavedCookie> = dpapi::open(&item.sealed_cookies)
+            .and_then(|json| serde_json::from_str(&json).ok())
+            .unwrap_or_default();
+        let logged_in = (!cookies.is_empty() && !exists).then_some(true);
+        if logged_in.is_some() {
+            self.engine.set_cookies(id, cookies).await?;
+        }
+        self.update(|d| {
+            d.trash.retain(|t| t.id != id);
+            if !exists {
+                let Trashed { id, alias, tags, pinned, .. } = item;
+                d.accounts.push(Account { id, alias, tags, pinned, logged_in, ..Default::default() });
+            }
+            Ok(())
+        })
     }
 
     /// Mencatat status login dari hasil mesin.
@@ -355,6 +401,7 @@ pub fn router<E: Engine>(app: Arc<App<E>>) -> Router {
         .route("/pairing", post(pairing))
         .route("/accounts", post(add_account))
         .route("/accounts/{id}", patch(edit_account).delete(remove_account))
+        .route("/trash/{id}", post(restore_trash).delete(drop_trash))
         .route("/accounts/{id}/network", put(edit_account_network).delete(remove_account_network))
         .route("/accounts/{id}/network/test", post(test_account_network))
         .route("/accounts/{id}/login", post(login))
@@ -470,7 +517,13 @@ async fn require_device<E: Engine>(State(app): Shared<E>, mut request: Request, 
         "/pairing" | "/backup" | "/restore" | "/sync" | "/sync/now" | "/agents" | "/skills/scan" | "/network"
     );
     let account_vpn = path.starts_with("/accounts/") && path.contains("/network");
-    if (sensitive || account_vpn || path.starts_with("/agents/") || path.starts_with("/network/")) && !local {
+    if (sensitive
+        || account_vpn
+        || path.starts_with("/agents/")
+        || path.starts_with("/network/")
+        || path.starts_with("/trash/"))
+        && !local
+    {
         return Failure::new(StatusCode::FORBIDDEN, "hanya_di_laptop").into_response();
     }
     request.extensions_mut().insert(device);
@@ -526,6 +579,12 @@ async fn state<E: Engine>(
     local: axum::Extension<IsLocal>,
 ) -> Json<Value> {
     let data = app.data.lock().unwrap();
+    let trash: Vec<_> = data
+        .trash
+        .iter()
+        .filter(|_| local.0 .0)
+        .map(|t| json!({ "id": t.id, "alias": t.alias, "deleted_ms": t.deleted_ms, "session": !t.sealed_cookies.is_empty() }))
+        .collect();
     let devices: Vec<_> = data
         .devices
         .iter()
@@ -540,7 +599,7 @@ async fn state<E: Engine>(
         .collect();
     Json(json!({
         "accounts": data.accounts, "skills": data.skills, "devices": devices, "groups": groups,
-        "prompts": data.prompts,
+        "prompts": data.prompts, "trash": trash,
         "agents": data.agents.iter().map(public_agent).collect::<Vec<_>>(),
         "network": {
             "enabled": data.network.enabled, "kind": data.network.kind, "country": data.network.country,
@@ -1798,6 +1857,19 @@ async fn sync_now<E: Engine>(State(app): Shared<E>) -> Json<cloud_sync::Status> 
     app.sync.refresh_now().await;
     cloud_sync::once(&app).await;
     Json(app.sync.status())
+}
+
+async fn restore_trash<E: Engine>(State(app): Shared<E>, Path(id): Path<String>) -> Outcome {
+    app.restore_account(&id).await?;
+    done()
+}
+
+async fn drop_trash<E: Engine>(State(app): Shared<E>, Path(id): Path<String>) -> Outcome {
+    app.update(|d| {
+        d.trash.retain(|t| t.id != id);
+        Ok(())
+    })?;
+    done()
 }
 
 async fn page(request: Request) -> Response {

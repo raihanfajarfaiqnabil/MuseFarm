@@ -160,6 +160,7 @@ fun ColumnScope.Dashboard(ids: List<String>, prefs: SharedPreferences, multi: Bo
             }
             Section("Notifikasi", 3) { AlertsSetting(prefs) }
             Section("Sinkronisasi antar-device", 4) { SyncSettings() }
+            Section("Sampah akun", 4) { TrashList(prefs, refreshed) }
             Section("Cadangan", 4) { Backup(prefs, refreshed) }
             Section("MuseFarm untuk Android", 5) {
                 UpdateSettings()
@@ -477,7 +478,7 @@ private fun AccountRow(a: Account, expanded: Boolean, enabled: Boolean, updating
         AlertDialog({ deleting = false }, title = { Text("Hapus akun dari HP?") },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
-                    Text("Profil “${a.name}”, sesi login, dan draf lokalnya akan dihapus dari aplikasi ini. Akun dan obrolan di Muse tetap ada.")
+                    Text("Profil “${a.name}”, sesi login, dan draf lokalnya akan dipindah ke Sampah dan bisa dipulihkan selama 30 hari. Akun dan obrolan di Muse tetap ada.")
                     if (groups.isNotEmpty()) Text("Akun akan keluar dari ${groups.size} grup.", Modifier.padding(top = 10.dp))
                     if (lost.isNotEmpty()) Text("Grup yang tersisa kurang dari dua anggota juga dihapus: " +
                         lost.joinToString { it.name } + ".", color = c.error)

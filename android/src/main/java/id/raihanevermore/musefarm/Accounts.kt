@@ -39,6 +39,7 @@ internal fun SharedPreferences.Editor.forgetAccount(id: String): SharedPreferenc
 internal fun SharedPreferences.removeAccount(id: String, drafts: Drafts) {
     val ids = getStringSet("ids", emptySet()).orEmpty()
     if (id !in ids) return
+    Trash.keep(this, id)
     val editor = edit().putStringSet("ids", ids - id).forgetAccount(id)
     if (getString("last", null) == id) editor.remove("last")
     for (group in affectedGroups(id)) {

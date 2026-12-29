@@ -1,6 +1,29 @@
 // --- Pengaturan ---
 
+function renderTrash() {
+  const items = state.trash ?? [];
+  $('trash').replaceChildren(...(items.length ? items.map((t) => h('li', {},
+    h('div', {}, h('b', { textContent: t.alias }), h('p', { textContent: `Dihapus ${new Date(t.deleted_ms).toLocaleDateString('id-ID', { dateStyle: 'long' })}${t.session ? ', sesi login tersimpan' : ''}` })),
+    h('button', { textContent: 'Pulihkan', onclick: guard(async () => {
+      await api('POST', `/trash/${t.id}`);
+      Object.assign(state, await api('GET', '/state'));
+      renderAccounts();
+      renderTrash();
+      toast(`${t.alias} dipulihkan.`);
+    }) }),
+    h('button', { textContent: 'Buang', onclick: () => ask({
+      title: `Buang ${t.alias} selamanya?`, ok: 'Buang', danger: true,
+      body: [h('p', { textContent: 'Akun ini tidak bisa dipulihkan lagi.' })],
+      submit: async () => {
+        await api('DELETE', `/trash/${t.id}`);
+        state.trash = state.trash.filter((x) => x.id !== t.id);
+        renderTrash();
+      },
+    }) }))) : [h('li', { textContent: 'Kosong.' })]));
+}
+
 function renderSettings() {
+  renderTrash();
   $('add-device').hidden = !state.local;
   $('local-only').hidden = !state.local;
   $('remote-note').hidden = state.local;
@@ -306,6 +329,7 @@ async function refreshSync() {
     renderGroups();
     renderSkills();
     renderPrompts();
+    renderTrash();
   }
   syncApplied = sync.applied;
 }
