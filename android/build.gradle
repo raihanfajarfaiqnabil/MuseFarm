@@ -11,8 +11,8 @@ android {
         applicationId 'id.raihanevermore.musefarm'
         minSdk 28
         targetSdk 35
-        versionCode 23
-        versionName '0.7.5'
+        versionCode 24
+        versionName '0.7.6'
     }
     // Di GitHub Actions letak kunci ditentukan lewat variabel ini. Tanpa itu dipakai kunci debug lokal.
     signingConfigs {

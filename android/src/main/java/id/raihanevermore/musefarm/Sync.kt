@@ -119,6 +119,10 @@ internal object Sync {
 
     private fun store(context: Context) = context.getSharedPreferences("sync", Context.MODE_PRIVATE)
 
+    /** Untuk fitur toko, yang juga berjalan saat aplikasi tidak dibuka. */
+    fun refreshToken(context: Context): String? =
+        store(context).getString("refresh", null)?.let(SyncVault::open)
+
     fun load(context: Context) {
         if (email != null) return
         val saved = store(context)

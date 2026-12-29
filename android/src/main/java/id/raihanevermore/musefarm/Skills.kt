@@ -26,6 +26,7 @@ fun ColumnScope.Skills(prefs: SharedPreferences) {
     val scope = rememberCoroutineScope()
     var entries by remember(Sync.applied) { mutableStateOf(prefs.entries()) }
     var skill by rememberSaveable { mutableStateOf(true) }
+    var premium by rememberSaveable { mutableStateOf(false) }
     var edit by remember { mutableStateOf<Entry?>(null) }
     var remove by remember { mutableStateOf<Entry?>(null) }
     var error by remember { mutableStateOf("") }
@@ -84,15 +85,20 @@ fun ColumnScope.Skills(prefs: SharedPreferences) {
     Column(Modifier.weight(1f).padding(horizontal = 18.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("Koleksi", Modifier.weight(1f), style = type.headlineSmall)
-            Button({ edit = Entry(skill) }, enabled = !reading) {
+            if (!premium) Button({ edit = Entry(skill) }, enabled = !reading) {
                 Icon(Icons.Default.Add, null, Modifier.size(18.dp))
                 Text(if (skill) " Buat skill" else " Buat prompt")
             }
         }
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(skill, { skill = true }, { Text("Skills") }, enabled = !reading)
-            FilterChip(!skill, { skill = false }, { Text("Prompt cepat") }, enabled = !reading)
+            FilterChip(premium, { premium = true }, { Text("Premium") }, enabled = !reading)
+            FilterChip(!premium && skill, { premium = false; skill = true }, { Text("Skills") }, enabled = !reading)
+            FilterChip(!premium && !skill, { premium = false; skill = false }, { Text("Prompt cepat") }, enabled = !reading)
         }
+        if (premium) {
+            Store(Modifier.weight(1f))
+            OpenStoreButton()
+        } else {
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (selected.isEmpty()) item {
                 Text(if (skill) "Simpan instruksi untuk dipakai sebelum pesan di chat. Di chat, ketik / lalu pilih namanya."
@@ -116,6 +122,7 @@ fun ColumnScope.Skills(prefs: SharedPreferences) {
                 reading -> "Membaca…"
                 else -> "Impor .md atau .txt"
             }) }
+        }
     }
     edit?.let { initial ->
         var entry by remember(initial) { mutableStateOf(initial) }

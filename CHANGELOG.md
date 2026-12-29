@@ -4,6 +4,15 @@ Semua perubahan penting Muse Workspace dicatat di sini. Susunannya mengikuti [Ke
 
 ## Belum dirilis
 
+## Android 0.7.6 - 2026-12-29
+
+- Tab Premium di menu Skills, berisi toko prompt dan skill.
+- Untuk admin toko: pembayaran QRIS lewat DANA dideteksi dari notifikasi sesuai nominal.
+
+## [0.7.6] - 2026-12-29
+
+- Tautan ke toko Premium di menu Skills.
+
 ## Android 0.7.5 - 2026-12-29
 
 - Nomor versi Android kini sama dengan Windows, tanpa "beta".

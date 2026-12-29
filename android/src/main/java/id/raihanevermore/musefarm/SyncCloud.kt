@@ -73,6 +73,40 @@ class Cloud(private val http: Http = realHttp) {
         return Login(json.optString("email"), json.getString("refreshToken"))
     }
 
+    fun isAdmin(s: CloudSession): Boolean = try {
+        call("GET", "$documents$database/admins/${s.uid}", token = s.idToken) != null
+    } catch (_: Rejected) {
+        false
+    }
+
+    /**
+     * Membuka produk untuk pesanan bernominal `amount`. `false` bila tidak ada pesanan yang cocok,
+     * termasuk pesanan yang dibuat setelah uangnya masuk.
+     */
+    fun approvePayment(s: CloudSession, amount: Int, paidAt: Long): Boolean {
+        val order = call("GET", "$documents$database/orders/$amount", token = s.idToken) ?: return false
+        val fields = order.getJSONObject("fields")
+        fun text(name: String) = fields.getJSONObject(name).getString("stringValue")
+        val created = java.time.Instant.parse(fields.getJSONObject("createdAt").getString("timestampValue")).toEpochMilli()
+        // Kelonggaran dua menit untuk jam HP yang meleset.
+        if (created > paidAt + 120_000 || paidAt - created > 3 * 60 * 60 * 1000L) return false
+        val uid = text("uid")
+        val product = text("productId")
+        require(listOf(uid, product).all { it.matches(Regex("[A-Za-z0-9_-]{1,128}")) })
+        val money = JSONObject().put("integerValue", amount.toString())
+        val now = JSONObject().put("timestampValue", java.time.Instant.ofEpochMilli(paidAt).toString())
+        fun write(path: String, values: JSONObject) =
+            JSONObject().put("update", JSONObject().put("name", "$database/$path").put("fields", values))
+        val writes = JSONArray()
+            .put(write("entitlements/$uid/items/$product", JSONObject().put("amount", money).put("at", now)))
+            .put(write("sales/$amount-$paidAt", JSONObject().put("amount", money).put("at", now)
+                .put("productId", fields.getJSONObject("productId")).put("email", fields.getJSONObject("email"))))
+            .put(JSONObject().put("delete", "$database/orders/$amount")
+                .put("currentDocument", JSONObject().put("updateTime", order.getString("updateTime"))))
+        call("POST", "$documents$database:commit", JSONObject().put("writes", writes), s.idToken)
+        return true
+    }
+
     fun refresh(refreshToken: String): CloudSession {
         val body = JSONObject().put("grant_type", "refresh_token").put("refresh_token", refreshToken)
         val json = call("POST", "https://securetoken.googleapis.com/v1/token?key=$API_KEY", body) ?: throw Rejected(404)
