@@ -99,6 +99,7 @@ class MainActivity : ComponentActivity() {
         val prefs = getSharedPreferences("workspace", MODE_PRIVATE)
         prefs.cleanRemovedProfiles()
         MuseVpn.init(applicationContext)
+        Sync.load(applicationContext)
         Routes.init(applicationContext, prefs)
         palette = prefs.getString("palette", "").orEmpty()
         darkMode = prefs.getBoolean("dark", true)
@@ -145,7 +146,7 @@ private fun ColumnScope.Workspace(prefs: SharedPreferences, dark: Boolean, resum
     val multi = remember { profilesAvailable() }
     var active by rememberSaveable { mutableStateOf<String?>(null) }
     var revision by remember { mutableIntStateOf(0) }
-    val ids = remember(active, revision) { prefs.getStringSet("ids", emptySet()).orEmpty().sortedBy { prefs.getString(it, "") } }
+    val ids = remember(active, revision, Sync.applied) { prefs.getStringSet("ids", emptySet()).orEmpty().sortedBy { prefs.getString(it, "") } }
     var adding by rememberSaveable { mutableStateOf(false) }
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var groupId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -184,6 +185,19 @@ private fun ColumnScope.Workspace(prefs: SharedPreferences, dark: Boolean, resum
         consume()
     }
     LaunchedEffect(Unit) { Routes.load() }
+    // Sinkron hanya selagi aplikasi terlihat.
+    LaunchedEffect(resumed) {
+        while (resumed) {
+            Sync.cycle(context.applicationContext, prefs, activity.drafts)
+            kotlinx.coroutines.delay(10_000)
+        }
+    }
+    LaunchedEffect(Sync.renewed) {
+        if (Sync.renewed.isEmpty()) return@LaunchedEffect
+        chats = chats - Sync.renewed
+        if (active != null && active !in prefs.getStringSet("ids", emptySet()).orEmpty()) active = null
+        Sync.renewed = emptySet()
+    }
     LaunchedEffect(Routes.revision) { chats = chats.filterValues { !it.session.retired } }
     LaunchedEffect(ids) {
         peers.keys.toList().filterNot { it in ids }.forEach { peers.remove(it) }

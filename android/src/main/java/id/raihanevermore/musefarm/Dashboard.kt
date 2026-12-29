@@ -157,6 +157,7 @@ fun ColumnScope.Dashboard(ids: List<String>, prefs: SharedPreferences, multi: Bo
                 AutoApproveSetting(prefs)
             }
             Section("Notifikasi", 3) { AlertsSetting(prefs) }
+            Section("Sinkronisasi antar-device", 4) { SyncSettings() }
             Section("Cadangan", 4) { Backup(prefs, refreshed) }
             Section("MuseFarm untuk Android", 5) {
                 UpdateSettings()

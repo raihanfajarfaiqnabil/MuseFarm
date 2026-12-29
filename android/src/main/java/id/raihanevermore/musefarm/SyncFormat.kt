@@ -2,6 +2,7 @@ package id.raihanevermore.musefarm
 
 import org.bouncycastle.crypto.generators.Argon2BytesGenerator
 import org.bouncycastle.crypto.params.Argon2Parameters
+import org.json.JSONArray
 import org.json.JSONObject
 import java.security.SecureRandom
 import javax.crypto.Cipher
@@ -17,13 +18,19 @@ data class SyncRecord(val id: String, val updatedAtMs: Long, val item: JSONObjec
 
     // JSONObject tidak membandingkan isinya sendiri.
     override fun equals(other: Any?) = other is SyncRecord && id == other.id &&
-        updatedAtMs == other.updatedAtMs && (item?.let { other.item != null && it.similar(other.item) } ?: (other.item == null))
+        updatedAtMs == other.updatedAtMs && plain(item) == plain(other.item)
 
     override fun hashCode() = id.hashCode() * 31 + updatedAtMs.hashCode()
 }
 
-private fun JSONObject.similar(other: JSONObject): Boolean =
-    length() == other.length() && keys().asSequence().all { key -> other.has(key) && get(key).toString() == other.get(key).toString() }
+/** Bentuk biasa dari JSON, agar urutan kunci dan `null` tidak dianggap perbedaan. */
+internal fun plain(value: Any?): Any? = when (value) {
+    null, JSONObject.NULL -> null
+    is JSONObject -> value.keys().asSequence().associateWith { plain(value.get(it)) }.filterValues { it != null }
+    is JSONArray -> (0 until value.length()).map { plain(value.get(it)) }
+    is Number -> value.toLong()
+    else -> value
+}
 
 class SyncKey(passphrase: String, salt: ByteArray) {
     private val key: SecretKeySpec

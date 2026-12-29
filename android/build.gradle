@@ -56,6 +56,10 @@ dependencies {
     implementation 'androidx.webkit:webkit:1.13.0'
     // Argon2id, sama dengan sinkronisasi di Windows.
     implementation 'org.bouncycastle:bcprov-jdk18on:1.80'
+    // Login Google untuk sinkronisasi.
+    implementation 'androidx.credentials:credentials:1.3.0'
+    implementation 'androidx.credentials:credentials-play-services-auth:1.3.0'
+    implementation 'com.google.android.libraries.identity.googleid:googleid:1.1.1'
     testImplementation 'junit:junit:4.13.2'
     testImplementation 'org.json:json:20240303'
 }

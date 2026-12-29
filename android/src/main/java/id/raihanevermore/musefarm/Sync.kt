@@ -1,0 +1,332 @@
+package id.raihanevermore.musefarm
+
+import android.content.Context
+import android.content.SharedPreferences
+import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyProperties
+import android.text.format.DateUtils
+import android.webkit.CookieManager
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.dp
+import androidx.credentials.CredentialManager
+import androidx.credentials.CustomCredential
+import androidx.credentials.GetCredentialRequest
+import androidx.credentials.exceptions.GetCredentialCancellationException
+import androidx.webkit.CookieManagerCompat
+import androidx.webkit.ProfileStore
+import androidx.webkit.WebViewFeature
+import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
+import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
+import kotlinx.coroutines.*
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import org.json.JSONArray
+import org.json.JSONObject
+import java.security.KeyStore
+import java.util.Base64
+import javax.crypto.AEADBadTagException
+import javax.crypto.Cipher
+import javax.crypto.KeyGenerator
+import javax.crypto.SecretKey
+import javax.crypto.spec.GCMParameterSpec
+import kotlin.coroutines.resume
+
+private const val HOME = "https://muse.ai/"
+/** Sama dengan Windows, agar cookie yang sering berganti tidak diunggah terus. */
+private const val COOKIES_FOR = 15 * 60_000L
+/** Token Firebase berlaku satu jam. */
+private const val SESSION_FOR = 45 * 60_000L
+
+/** Menyegel rahasia dengan kunci yang tidak bisa keluar dari HP ini. */
+private object Vault {
+    private const val ALIAS = "musefarm-sync"
+
+    private fun key(): SecretKey {
+        val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+        (store.getKey(ALIAS, null) as SecretKey?)?.let { return it }
+        return KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore").apply {
+            init(KeyGenParameterSpec.Builder(ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
+                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE).build())
+        }.generateKey()
+    }
+
+    fun seal(text: String): String {
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.ENCRYPT_MODE, key()) }
+        return Base64.getEncoder().encodeToString(cipher.iv + cipher.doFinal(text.toByteArray()))
+    }
+
+    fun open(sealed: String): String? = runCatching {
+        val bytes = Base64.getDecoder().decode(sealed)
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, bytes, 0, 12))
+        cipher.doFinal(bytes, 12, bytes.size - 12).decodeToString()
+    }.getOrNull()
+}
+
+private class Live(var session: CloudSession, var since: Long, val key: SyncKey) {
+    var rev = ""
+    var pending = true
+}
+
+/** Hanya disentuh dari thread utama; jaringan dan enkripsi berjalan di IO. */
+internal object Sync {
+    var email by mutableStateOf<String?>(null)
+        private set
+    var lastOk by mutableLongStateOf(0L)
+        private set
+    var error by mutableStateOf("")
+        private set
+    /** Bertambah tiap ada perubahan dari device lain, agar tampilan dimuat ulang. */
+    var applied by mutableIntStateOf(0)
+        private set
+    /** Akun yang sesinya berganti; halamannya perlu dibuat ulang. */
+    var renewed by mutableStateOf(emptySet<String>())
+
+    private val mutex = Mutex()
+    private val cloud = Cloud()
+    private var ledger = SyncLedger()
+    private var live: Live? = null
+    private val cookieCache = HashMap<String, Pair<Long, JSONArray>>()
+
+    private fun store(context: Context) = context.getSharedPreferences("sync", Context.MODE_PRIVATE)
+
+    fun load(context: Context) {
+        if (email != null) return
+        val saved = store(context)
+        email = saved.getString("email", null) ?: return
+        ledger = saved.getString("ledger", null)?.let(Vault::open)
+            ?.let { runCatching { SyncLedger.fromJson(it) }.getOrNull() } ?: SyncLedger()
+    }
+
+    private fun persist(context: Context) {
+        check(store(context).edit().putString("ledger", Vault.seal(ledger.toJson())).commit())
+    }
+
+    /** `context` harus Activity, karena Google menampilkan pilihan akun. */
+    suspend fun connect(context: Context, passphrase: String) = mutex.withLock {
+        check(profilesAvailable()) { "Perbarui Android System WebView sebelum menyalakan sinkronisasi." }
+        val option = GetSignInWithGoogleOption.Builder(WEB_CLIENT_ID).build()
+        val result = CredentialManager.create(context)
+            .getCredential(context, GetCredentialRequest.Builder().addCredentialOption(option).build())
+        val credential = result.credential
+        check(credential is CustomCredential && credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL)
+        val idToken = GoogleIdTokenCredential.createFrom(credential.data).idToken
+        val (login, session, key) = withContext(Dispatchers.IO) {
+            val login = cloud.signIn(idToken)
+            val session = cloud.refresh(login.refreshToken)
+            Triple(login, session, cloud.unlock(session, passphrase))
+        }
+        ledger = SyncLedger()
+        cookieCache.clear()
+        live = Live(session, System.currentTimeMillis(), key)
+        check(store(context).edit().clear().putString("email", login.email)
+            .putString("refresh", Vault.seal(session.refreshToken))
+            .putString("passphrase", Vault.seal(passphrase)).commit())
+        persist(context)
+        lastOk = 0
+        error = ""
+        email = login.email
+    }
+
+    /** Data di HP ini dan di cloud dibiarkan. */
+    suspend fun disconnect(context: Context) = mutex.withLock {
+        store(context).edit().clear().commit()
+        ledger = SyncLedger()
+        live = null
+        cookieCache.clear()
+        email = null
+        lastOk = 0
+        error = ""
+    }
+
+    suspend fun cycle(context: Context, prefs: SharedPreferences, drafts: Drafts) = mutex.withLock {
+        if (email == null || !profilesAvailable()) return@withLock
+        try {
+            val now = session(context)
+            val changed = ledger.collect(gather(prefs), System.currentTimeMillis())
+            val records = ledger.records()
+            now.pending = now.pending || changed
+            val rev = withContext(Dispatchers.IO) { cloud.head(now.session)?.rev.orEmpty() }
+            if (now.pending || rev != now.rev) {
+                val incoming = withContext(Dispatchers.IO) { cloud.sync(now.session, now.key, records) }
+                var failed = false
+                for (record in incoming) {
+                    try {
+                        apply(prefs, drafts, record)
+                        applied++
+                    } catch (e: CancellationException) { throw e }
+                    catch (_: Exception) { failed = true }
+                }
+                ledger.markSynced()
+                // Yang gagal diterapkan dicoba lagi pada putaran berikutnya.
+                now.pending = failed
+                now.rev = rev
+                persist(context)
+            }
+            lastOk = System.currentTimeMillis()
+            error = ""
+        } catch (e: CancellationException) { throw e }
+        catch (e: Exception) { error = message(e) }
+    }
+
+    fun message(e: Exception) = when {
+        e is GetCredentialCancellationException -> ""
+        e is AEADBadTagException -> "Kata sandi sinkronisasi salah. Samakan dengan device lain."
+        e is Rejected && e.status in listOf(400, 401, 403) -> "Login cloud ditolak. Putuskan lalu masuk lagi."
+        e is IllegalStateException -> e.message ?: "Sinkronisasi gagal."
+        else -> "Belum bisa sinkron (${e.javaClass.simpleName}). Periksa internet."
+    }
+
+    private suspend fun session(context: Context): Live {
+        val current = live
+        val time = System.currentTimeMillis()
+        if (current != null && time - current.since < SESSION_FOR) return current
+        val saved = store(context)
+        val refresh = checkNotNull(saved.getString("refresh", null)?.let(Vault::open)) { "Masuk lagi untuk sinkronisasi." }
+        val passphrase = checkNotNull(saved.getString("passphrase", null)?.let(Vault::open)) { "Masuk lagi untuk sinkronisasi." }
+        val next = withContext(Dispatchers.IO) {
+            val session = cloud.refresh(refresh)
+            if (current != null) current.also { it.session = session; it.since = time }
+            else Live(session, time, cloud.unlock(session, passphrase))
+        }
+        saved.edit().putString("refresh", Vault.seal(next.session.refreshToken)).apply()
+        live = next
+        return next
+    }
+
+    private fun jar(id: String): CookieManager =
+        if (id == "default") CookieManager.getInstance()
+        else ProfileStore.getInstance().getOrCreateProfile(id).cookieManager
+
+    private fun cookies(id: String): JSONArray {
+        if (!WebViewFeature.isFeatureSupported(WebViewFeature.GET_COOKIE_INFO)) return JSONArray()
+        val found = CookieManagerCompat.getCookieInfo(jar(id), HOME).mapNotNull(::parseCookie)
+            .sortedBy { it.getString("domain") + " " + it.getString("path") + " " + it.getString("name") }
+        return JSONArray(found)
+    }
+
+    private fun gather(prefs: SharedPreferences): List<Pair<String, JSONObject>> {
+        val out = mutableListOf<Pair<String, JSONObject>>()
+        val time = System.currentTimeMillis()
+        for (id in prefs.getStringSet("ids", emptySet()).orEmpty()) {
+            // Profil bawaan HP lama tidak ikut disinkronkan.
+            if (id == "default") continue
+            val account = prefs.account(id)
+            var cookies = JSONArray()
+            // Hanya akun yang terbukti sudah masuk, agar cookie tamu tidak menimpa sesi asli.
+            if (account.percent != null) {
+                val cached = cookieCache[id]
+                cookies = if (cached != null && time - cached.first < COOKIES_FOR) cached.second
+                    else cookies(id).also { cookieCache[id] = time to it }
+            }
+            val tags = JSONArray(account.tags.split(',').map { it.trim() }.filter { it.isNotEmpty() })
+            out += id to JSONObject().put("kind", "account").put("alias", account.name)
+                .put("tags", tags).put("pinned", account.pinned).put("cookies", cookies)
+        }
+        for (entry in prefs.entries()) {
+            out += entry.id to JSONObject().put("kind", if (entry.skill) "skill" else "prompt")
+                .put("id", entry.id).put("name", entry.name).apply {
+                    if (entry.skill) put("description", entry.description).put("content", entry.body)
+                    else put("text", entry.body)
+                }
+        }
+        return out
+    }
+
+    private suspend fun apply(prefs: SharedPreferences, drafts: Drafts, record: SyncRecord) {
+        val id = record.id
+        val item = record.item
+        var readBack: JSONArray? = null
+        when (item?.getString("kind")) {
+            null -> {
+                if (id in prefs.getStringSet("ids", emptySet()).orEmpty()) {
+                    prefs.removeAccount(id, drafts)
+                    cookieCache.remove(id)
+                    renewed = renewed + id
+                } else prefs.edit().remove("entry-$id").apply()
+            }
+            "account" -> {
+                if (id == "default") return
+                val ids = prefs.getStringSet("ids", emptySet()).orEmpty()
+                val cookies = item.getJSONArray("cookies")
+                val before = ledger.get(id)?.item?.optJSONArray("cookies")
+                val newSession = cookies.length() > 0 && plain(before) != plain(cookies)
+                val tags = item.getJSONArray("tags")
+                val editor = prefs.edit().putStringSet("ids", ids + id)
+                    .putString(id, item.getString("alias"))
+                    .putString("tags-$id", (0 until tags.length()).joinToString(", ") { tags.getString(it) })
+                    .putBoolean("pin-$id", item.getBoolean("pinned"))
+                    // Jangan dihapus lagi oleh pembersih profil.
+                    .putStringSet("removed-profiles", prefs.getStringSet("removed-profiles", emptySet()).orEmpty() - id)
+                if (newSession) editor.putString("quota-$id", "Belum diperiksa").remove("stale-$id")
+                else if (id !in ids) editor.putString("quota-$id", "Perlu masuk")
+                check(editor.commit())
+                if (newSession) {
+                    val jar = jar(id)
+                    jar.setAcceptCookie(true)
+                    for (i in 0 until cookies.length()) {
+                        val line = setCookieLine(cookies.getJSONObject(i)) ?: continue
+                        suspendCancellableCoroutine { done -> jar.setCookie(HOME, line) { done.resume(Unit) } }
+                    }
+                    jar.flush()
+                    readBack = cookies(id)
+                    cookieCache.remove(id)
+                    renewed = renewed + id
+                }
+            }
+            "skill" -> prefs.saveEntry(Entry(true, item.getString("name"), item.getString("content"),
+                item.getString("description"), id))
+            "prompt" -> prefs.saveEntry(Entry(false, item.getString("name"), item.getString("text"), "", id))
+            // Grup belum disinkronkan.
+        }
+        ledger.applied(record, readBack)
+    }
+}
+
+@Composable
+internal fun SyncSettings() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var passphrase by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var failure by remember { mutableStateOf("") }
+    val type = MaterialTheme.typography
+    fun run(work: suspend () -> Unit) {
+        busy = true
+        failure = ""
+        scope.launch {
+            try { work() }
+            catch (e: CancellationException) { throw e }
+            catch (e: Exception) { failure = Sync.message(e) }
+            finally { busy = false }
+        }
+    }
+    val email = Sync.email
+    if (email == null) {
+        Text("Akun, sesi login, skill, dan prompt dienkripsi di HP ini lalu disamakan dengan device lain.",
+            style = type.bodyMedium)
+        OutlinedTextField(passphrase, { passphrase = it }, Modifier.fillMaxWidth(), singleLine = true,
+            label = { Text("Kata sandi sinkronisasi") },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+            visualTransformation = PasswordVisualTransformation(),
+            supportingText = { Text("Minimal 12 karakter, sama di semua device. Tidak bisa dipulihkan bila lupa.") })
+        Button({ run { Sync.connect(context, passphrase); passphrase = "" } },
+            enabled = !busy && passphrase.codePointCount(0, passphrase.length) >= 12) { Text("Masuk dengan Google") }
+    } else {
+        Text(email, style = type.bodyLarge)
+        Text(if (Sync.lastOk == 0L) "Menunggu sinkron pertama…"
+            else "Terakhir sinkron " + DateUtils.getRelativeTimeSpanString(Sync.lastOk), style = type.bodySmall)
+        TextButton({ run { Sync.disconnect(context) } }, enabled = !busy) { Text("Putuskan") }
+    }
+    if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+    val problem = failure.ifEmpty { Sync.error }
+    if (problem.isNotEmpty()) Text(problem, color = MaterialTheme.colorScheme.error, style = type.bodySmall)
+}

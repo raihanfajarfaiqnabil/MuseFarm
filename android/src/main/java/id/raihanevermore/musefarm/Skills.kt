@@ -24,7 +24,7 @@ import kotlinx.coroutines.*
 fun ColumnScope.Skills(prefs: SharedPreferences) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var entries by remember { mutableStateOf(prefs.entries()) }
+    var entries by remember(Sync.applied) { mutableStateOf(prefs.entries()) }
     var skill by rememberSaveable { mutableStateOf(true) }
     var edit by remember { mutableStateOf<Entry?>(null) }
     var remove by remember { mutableStateOf<Entry?>(null) }
