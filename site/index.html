@@ -10,8 +10,7 @@
 <meta property="og:description" content="Kelola banyak akun Muse dari satu papan, di Windows dan Android.">
 <meta property="og:image" content="https://musefarm.vercel.app/logo.png">
 <style>
-:root{--bg:#f6f7fb;--card:#fff;--text:#111633;--soft:#565d7c;--line:#e3e6f1;--accent:#2457e6;--on:#fff;--glow:#2457e622}
-@media(prefers-color-scheme:dark){:root{--bg:#0a0d1f;--card:#131735;--text:#eef0ff;--soft:#a2a9cc;--line:#252b55;--accent:#5f8bff;--on:#06081a;--glow:#5f8bff2e}}
+:root{color-scheme:dark;--bg:#000;--card:#121216;--text:#f2f2f5;--soft:#9a9aa6;--line:#2a2a33;--accent:#4da3ff;--on:#00132b;--glow:#2f8cff33}
 *{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth}
 body{background:var(--bg);color:var(--text);font:16px/1.65 system-ui,-apple-system,"Segoe UI",sans-serif}
@@ -87,7 +86,10 @@ footer{margin-top:64px;padding-top:22px;border-top:1px solid var(--line);font-si
   <div class="card"><div class="icon" aria-hidden="true">🤝</div><h3>Smart Group</h3><p>Obrolan antar-Muse lewat Muse Network, 2 sampai 50 anggota.</p></div>
   <div class="card"><div class="icon" aria-hidden="true">⚡</div><h3>Skill dan prompt cepat</h3><p>Simpan instruksi yang sering dipakai, juga jadwal tugas.</p></div>
   <div class="card"><div class="icon" aria-hidden="true">🛡️</div><h3>Jalur per akun</h3><p>WireGuard atau proxy bisa diatur untuk tiap akun.</p></div>
-  <div class="card"><div class="icon" aria-hidden="true">🔄</div><h3>Sinkron antar-device</h3><p>Akun, sesi login, skill, dan prompt disamakan, terenkripsi.</p></div>
+  <div class="card"><div class="icon" aria-hidden="true">🔄</div><h3>Sinkron antar-device</h3><p>Akun, sesi login, grup, skill, dan prompt disamakan, terenkripsi.</p></div>
+  <div class="card"><div class="icon" aria-hidden="true">🗑️</div><h3>Sampah akun</h3><p>Akun yang terhapus bisa dipulihkan selama 30 hari.</p></div>
+  <div class="card"><div class="icon" aria-hidden="true">🔒</div><h3>Kunci aplikasi di HP</h3><p>Dibuka dengan sidik jari atau PIN.</p></div>
+  <div class="card"><div class="icon" aria-hidden="true">💡</div><h3>Saran pintar</h3><p>Diingatkan bila kuota menipis atau akun perlu masuk ulang.</p></div>
   <div class="card"><div class="icon" aria-hidden="true">💾</div><h3>Cadangan terenkripsi</h3><p>Simpan salinan datamu dalam berkas berkata sandi.</p></div>
   <div class="card"><div class="icon" aria-hidden="true">📱</div><h3>Akses dari HP</h3><p>Versi Windows bisa dibuka dari HP lewat Tailscale.</p></div>
   <div class="card"><div class="icon" aria-hidden="true">🔔</div><h3>Pemberitahuan update</h3><p>Aplikasi memberi tahu bila ada rilis baru.</p></div>
@@ -142,7 +144,7 @@ footer{margin-top:64px;padding-top:22px;border-top:1px solid var(--line);font-si
   <li>Data sinkronisasi dienkripsi di perangkatmu (AES-256-GCM, kunci dari Argon2id) sebelum dikirim.</li>
   <li>Sinkronisasi masih tahap uji coba. Coba dulu dengan akun yang tidak penting.</li>
   <li>Menghapus akun di satu perangkat juga menghapusnya di perangkat lain.</li>
-  <li>HP hanya sinkron saat aplikasi dibuka, dan grup belum ikut sinkron.</li>
+  <li>HP hanya sinkron saat aplikasi dibuka. Perbarui semua perangkat ke versi terbaru sebelum menyinkronkan grup.</li>
 </ul>
 </div>
 </section>
