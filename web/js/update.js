@@ -1,6 +1,6 @@
 // --- Saran update ---
 
-const LATEST = 'https://api.github.com/repos/raihanfajarfaiqnabil/MuseFarm/releases/latest';
+const LATEST = 'https://api.github.com/repos/raihanfajarfaiqnabil/MuseFarm/releases?per_page=30';
 /** Versi baru diperiksa lagi setelah selang ini. */
 const RECHECK_MS = 6 * 60 * 60 * 1000;
 let updateCheckedAt = 0;
@@ -29,7 +29,11 @@ async function checkUpdate() {
   try {
     const res = await fetch(LATEST);
     if (!res.ok) throw new Error(res.status);
-    latest = /^v(\d+\.\d+\.\d+)$/.exec((await res.json()).tag_name)?.[1] ?? null;
+    latest = (await res.json())
+      .filter((r) => !r.draft && r.assets.some((a) => a.name.endsWith('.exe')))
+      .map((r) => /^v(\d+\.\d+\.\d+)$/.exec(r.tag_name)?.[1])
+      .filter(Boolean)
+      .reduce((best, v) => (!best || newer(v, best) ? v : best), null);
   } catch (_) {
     updateCheckedAt = 0;
   }

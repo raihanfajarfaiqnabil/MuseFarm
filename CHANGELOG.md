@@ -4,13 +4,23 @@ Semua perubahan penting Muse Workspace dicatat di sini. Susunannya mengikuti [Ke
 
 ## Belum dirilis
 
+## Android 0.7.5 - 2026-12-29
+
+- Nomor versi Android kini sama dengan Windows, tanpa "beta".
+- Tema terang kini terang di seluruh layar, termasuk bagian atas, menu bawah, dan ikon sistem.
+- Tombol, teks, dan kartu dibuat lebih ringkas.
+- Petunjuk cara memakai skill dan prompt cepat lewat tanda / di chat.
+- Tautan Instagram developer di Setelan.
+
+## [0.7.5] - 2026-12-29
+
+- Tautan Instagram developer di Pengaturan.
+- Pemeriksaan pembaruan tidak lagi bergantung pada tanda "Latest" di GitHub.
+
 ## Android 0.1.0-beta16 - 2026-12-29
 
 - Ikon mata untuk melihat kata sandi sinkronisasi.
 - Kata sandi bisa disimpan di Google Password Manager dan diisikan lagi.
-- Tema terang kini terang di seluruh layar, termasuk bagian atas, menu bawah, dan ikon sistem.
-- Tombol, teks, dan kartu dibuat lebih ringkas.
-- Petunjuk cara memakai skill dan prompt cepat lewat tanda / di chat.
 
 ## [0.7.4] - 2026-12-29
 

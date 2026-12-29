@@ -41,7 +41,7 @@ use std::{
 pub const PORT: u16 = 7878;
 const LOCAL_HOSTS: [&str; 2] = ["localhost:7878", "127.0.0.1:7878"];
 const COOKIE: &str = "mw";
-const CSP: &str = "default-src 'self'; connect-src 'self' https://api.github.com/repos/raihanfajarfaiqnabil/MuseFarm/releases/latest; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
+const CSP: &str = "default-src 'self'; connect-src 'self' https://api.github.com/repos/raihanfajarfaiqnabil/MuseFarm/releases; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
 const SIGN_IN_CSP: &str = "default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com; frame-src https://musefarmapp.firebaseapp.com https://apis.google.com; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'";
 
 type Shared<E> = State<Arc<App<E>>>;

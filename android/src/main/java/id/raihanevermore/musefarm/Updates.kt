@@ -120,6 +120,13 @@ internal fun UpdateSettings() {
     }
 
     Text("Versi $installed")
+    TextButton({
+        try {
+            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.instagram.com/raihanevermore/")))
+        } catch (_: ActivityNotFoundException) {
+            status = "Tidak ada aplikasi untuk membuka Instagram."
+        }
+    }) { Text("Ikuti developer: @raihanevermore") }
     TextButton({ showingNotes = true }) { Text("Catatan versi") }
     if (showingNotes) {
         val notes = remember(installed) {
