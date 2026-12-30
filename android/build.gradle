@@ -11,8 +11,8 @@ android {
         applicationId 'id.raihanevermore.musefarm'
         minSdk 28
         targetSdk 35
-        versionCode 28
-        versionName '0.7.10'
+        versionCode 29
+        versionName '0.8.0'
     }
     // Di GitHub Actions letak kunci ditentukan lewat variabel ini. Tanpa itu dipakai kunci debug lokal.
     signingConfigs {
@@ -45,6 +45,8 @@ tasks.register('copyScripts', Sync) {
         include 'quota.js', 'read_chat.js', 'send.js', 'submit.js', 'main_chat.js', 'tasks.js', 'network_activity.js', 'peers.js', 'peer_chat.js', 'avatar.js', 'actions.js', 'attach.js', 'connect.js', 'approve.js', 'glance.js'
     }
     from '../CHANGELOG.md'
+    // Layar Beranda dipakai bersama dengan web laptop.
+    into('board') { from '../web/board' }
     into layout.buildDirectory.dir('museScripts')
 }
 preBuild.dependsOn copyScripts

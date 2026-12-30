@@ -1,0 +1,47 @@
+.board-root { max-width: 900px; margin: 0 auto; padding: var(--pad, 16px); display: block; }
+.board-tabs { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 14px; }
+.board-tabs button { white-space: nowrap; border-radius: 999px; }
+.board-tabs button[aria-selected=true] { background: var(--action); color: var(--on-action); }
+.board-note { color: var(--muted); min-height: 1.5em; }
+.board-body h3 { margin: 18px 0 8px; font-size: 1rem; }
+.board-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+.board-stats .board-stat { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 16px; border-radius: 18px; background: var(--surface); text-align: left; }
+.board-stat b { font-size: 1.8rem; line-height: 1.1; }
+.board-stat span { color: var(--muted); }
+.board-list { display: grid; gap: 10px; }
+.board-card { display: grid; gap: 4px; padding: 14px 16px; border-radius: 18px; background: var(--surface); border-left: 4px solid var(--line); overflow-wrap: anywhere; }
+.board-card small, .board-card p, .board-empty, .board-import p { color: var(--muted); }
+.board-card p { margin: 0; white-space: pre-wrap; }
+.board-card.is-menunggu { border-left-color: var(--warning); }
+.board-card.is-disetujui { border-left-color: var(--green); }
+.board-card.is-ditolak, .board-card.is-slot { border-left-color: var(--danger); }
+.board-card.is-tayang { border-left-color: var(--accent); }
+.board-badge { justify-self: start; font-size: .75rem; font-weight: 700; padding: 2px 10px; border-radius: 999px; background: var(--well); }
+.board-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; align-items: center; }
+.board-import { margin: 12px 0; padding: 12px 16px; border-radius: 18px; background: var(--surface); }
+.board-import summary { cursor: pointer; font-weight: 700; }
+.board-import textarea { width: 100%; margin: 10px 0; }
+.board-dialog { width: min(440px, calc(100vw - 32px)); border: 1px solid var(--line); border-radius: 20px; background: var(--surface); color: var(--ink); padding: 18px; }
+.board-dialog::backdrop { background: rgb(0 0 0 / .6); }
+.board-dialog label { display: grid; gap: 4px; margin-top: 10px; font-weight: 600; }
+.board-dialog :is(input, select, textarea) { width: 100%; }
+.board-office { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.board-desk { margin: 0; padding: 12px; border-radius: 18px; background: var(--surface); text-align: center; }
+.board-desk figcaption { display: grid; overflow-wrap: anywhere; }
+.board-desk small { color: var(--muted); }
+.board-scene { position: relative; height: 84px; margin-bottom: 8px; }
+.board-scene i { position: absolute; display: block; }
+.board-head { left: calc(50% - 40px); bottom: 24px; width: 34px; height: 34px; border-radius: 50% 50% 42% 42%; background: var(--accent); }
+.board-head::after { content: ""; position: absolute; left: 8px; top: 13px; width: 6px; height: 6px; border-radius: 50%; background: var(--surface); box-shadow: 12px 0 var(--surface); }
+.board-screen { left: calc(50% + 4px); bottom: 24px; width: 34px; height: 26px; border-radius: 6px; background: var(--well); border: 2px solid var(--line); }
+.board-table { left: calc(50% - 52px); bottom: 14px; width: 104px; height: 8px; border-radius: 4px; background: var(--line); }
+.mood-kerja .board-head { animation: board-type .7s ease-in-out infinite alternate; }
+.mood-kerja .board-screen { background: var(--tint); animation: board-glow 1.4s ease-in-out infinite alternate; }
+.mood-panggil .board-head { background: var(--warning); animation: board-hop 1.1s ease-in-out infinite; }
+.mood-tidur .board-head { background: var(--muted); rotate: -18deg; translate: 0 5px; }
+.mood-tidur .board-head::after { height: 2px; box-shadow: 12px 0 var(--surface); }
+.mood-santai .board-head { animation: board-type 2.4s ease-in-out infinite alternate; }
+@keyframes board-type { to { translate: 0 -3px; } }
+@keyframes board-hop { 40% { translate: 0 -10px; } 60% { translate: 0; } }
+@keyframes board-glow { to { opacity: .55; } }
+@media (prefers-reduced-motion: reduce) { .board-desk i { animation: none !important; } }

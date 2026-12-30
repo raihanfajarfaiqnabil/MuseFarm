@@ -410,6 +410,7 @@ async fn gather<E: Engine>(
     }
     out.extend(data.skills.into_iter().map(|s| (s.id.clone(), Item::Skill(s))));
     out.extend(data.prompts.into_iter().map(|p| (p.id.clone(), Item::Prompt(p))));
+    out.extend(data.board.into_iter().map(|c| (card_record(&c.id), Item::Card(c))));
     out
 }
 
@@ -429,6 +430,7 @@ async fn apply<E: Engine>(app: &App<E>, link: &mut Link, record: Record) -> Resu
                     d.groups.retain(|g| group_record(&g.id) != id);
                     d.skills.retain(|s| s.id != id);
                     d.prompts.retain(|p| p.id != id);
+                    d.board.retain(|c| card_record(&c.id) != id);
                     Ok(())
                 })
                 .map_err(drop)?;
@@ -479,6 +481,14 @@ async fn apply<E: Engine>(app: &App<E>, link: &mut Link, record: Record) -> Resu
             })
             .map_err(drop)?;
         }
+        Some(Item::Card(card)) => {
+            app.update(|d| {
+                d.board.retain(|c| c.id != card.id);
+                d.board.push(card.clone());
+                Ok(())
+            })
+            .map_err(drop)?;
+        }
         Some(Item::Group { name, members }) => {
             if busy(app, &id) {
                 return Err(());
@@ -500,6 +510,10 @@ async fn apply<E: Engine>(app: &App<E>, link: &mut Link, record: Record) -> Resu
     }
     link.ledger.applied(record, &read_back);
     Ok(())
+}
+
+fn card_record(id: &str) -> String {
+    format!("board-{id}")
 }
 
 /// Grup yang sedang menjawab diubah pada putaran berikutnya.

@@ -37,7 +37,7 @@ private class FakeStore : Http {
             }
             return Reply(200, "{}")
         }
-        if (path.endsWith("/items")) {
+        if (path.endsWith("/items") || path.endsWith("/board")) {
             val found = docs.filterKeys { it.startsWith("$path/") }.map { body(it.key, it.value) }
             return Reply(200, JSONObject().put("documents", JSONArray(found)).toString())
         }
@@ -64,6 +64,17 @@ class SyncCloudTest {
         assertEquals(listOf(newer), cloud.sync(session, key, listOf(first)))
         assertFalse(store.docs.values.any { "dua" in it.first.toString() })
         assertThrows(Exception::class.java) { cloud.unlock(session, "kata sandi yang salah") }
+    }
+
+    @Test fun stokDisimpanDiKoleksiSendiri() {
+        val store = FakeStore()
+        val cloud = Cloud(store)
+        val key = cloud.unlock(session, pass)
+        val card = SyncRecord("board-c1", 10, JSONObject().put("kind", "card").put("id", "c1").put("title", "Video"))
+        cloud.sync(session, key, listOf(card))
+        assertTrue(store.docs.keys.any { it.endsWith("/board/board-c1") })
+        assertFalse(store.docs.keys.any { "/items/" in it })
+        assertEquals(listOf(card), cloud.sync(session, key, emptyList()))
     }
 
     @Test fun catatanTidakMenimpaSesiDanMenandaiHapus() {

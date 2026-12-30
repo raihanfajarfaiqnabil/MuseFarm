@@ -9,6 +9,7 @@ const ERRORS = {
   tidak_ada_akun_lain: 'Belum ada akun lain yang sudah login dan masih punya kuota.',
   tidak_ditemukan: 'Data itu sudah tidak ada.',
   isian_tidak_sah: 'Isian kosong atau terlalu panjang.',
+  stok_penuh: 'Stok sudah 500 konten. Hapus yang sudah tayang dulu.',
   skill_tidak_sah: 'Bukan berkas skill yang sah: perlu frontmatter dengan name.',
   kode_salah: 'Kode salah atau kedaluwarsa. Buat kode baru di laptop.',
   kata_sandi_pendek: 'Kata sandi minimal 12 karakter.',
@@ -139,6 +140,7 @@ function go(tab) {
   const from = before !== tab ? shownFace(before)?.getBoundingClientRect() : null;
   if (tab !== 'grup') closeGroupViews();
   document.body.dataset.tab = tab;
+  if (tab === 'beranda' && document.body.dataset.screen === 'siap') openBoard().refresh();
   showBoardTeam();
   loadGlance();
     const activeTab = tab;

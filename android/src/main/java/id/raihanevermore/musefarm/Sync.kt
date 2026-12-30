@@ -321,6 +321,9 @@ internal object Sync {
             out += key to JSONObject().put("kind", "group").put("name", row.getString(0))
                 .put("members", JSONArray(members))
         }
+        for (card in prefs.cards()) {
+            out += "board-" + card.getString("id") to card.put("kind", "card")
+        }
         for (entry in prefs.entries()) {
             out += entry.id to JSONObject().put("kind", if (entry.skill) "skill" else "prompt")
                 .put("id", entry.id).put("name", entry.name).apply {
@@ -342,6 +345,7 @@ internal object Sync {
                     cookieCache.remove(id)
                     renewed = renewed + id
                 } else if (id.startsWith("group-")) prefs.edit().removeGroup(id).apply()
+                else if (id.startsWith("board-")) prefs.removeCard(id.removePrefix("board-"))
                 else prefs.edit().remove("entry-$id").apply()
             }
             "account" -> {
@@ -373,6 +377,7 @@ internal object Sync {
                     renewed = renewed + id
                 }
             }
+            "card" -> prefs.saveCard(item)
             "skill" -> prefs.saveEntry(Entry(true, item.getString("name"), item.getString("content"),
                 item.getString("description"), id))
             "prompt" -> prefs.saveEntry(Entry(false, item.getString("name"), item.getString("text"), "", id))

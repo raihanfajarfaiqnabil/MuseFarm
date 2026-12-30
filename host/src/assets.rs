@@ -15,6 +15,8 @@ pub const JS: &[u8] = concat!(
     include_str!("../../web/js/settings.js"),
     include_str!("../../web/js/smart.js"),
     include_str!("../../web/js/peers.js"),
+    include_str!("../../web/board/board.js"),
+    include_str!("../../web/js/board-host.js"),
     include_str!("../../web/js/start.js"),
 )
 .as_bytes();
@@ -26,5 +28,6 @@ pub const CSS: &[u8] = concat!(
     include_str!("../../web/css/chat.css"),
     include_str!("../../web/css/pages.css"),
     include_str!("../../web/css/explore.css"),
+    include_str!("../../web/board/board.css"),
 )
 .as_bytes();

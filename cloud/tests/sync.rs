@@ -57,8 +57,8 @@ async fn handle(State(fake): State<Shared>, request: Request) -> Response {
         }
         return Json(json!({})).into_response();
     }
-    if let Some(parent) = path.strip_suffix("/items") {
-        let prefix = format!("{parent}/items/");
+    if path.ends_with("/items") || path.ends_with("/board") {
+        let prefix = format!("{path}/");
         let docs: Vec<&Value> =
             fake.docs.iter().filter(|(k, _)| k.starts_with(&prefix)).map(|(_, v)| v).collect();
         return Json(json!({ "documents": docs })).into_response();
@@ -119,4 +119,20 @@ async fn kata_sandi_salah_ditolak() {
     let s = session();
     cloud.unlock(&s, "kata sandi panjang").await.unwrap();
     assert!(matches!(cloud.unlock(&s, "kata sandi lainnya").await, Err(CloudError::Sync(_))));
+}
+
+#[tokio::test]
+async fn stok_disimpan_di_koleksi_sendiri() {
+    let (cloud, fake) = start().await;
+    let s = session();
+    let key = cloud.unlock(&s, "kata sandi panjang").await.unwrap();
+    let card = muse_core::model::Card { id: "c1".into(), title: "Video".into(), ..Default::default() };
+    let record = Record { id: "board-c1".into(), updated_at_ms: 1, item: Some(Item::Card(card)) };
+    cloud.sync(&s, &key, std::slice::from_ref(&record)).await.unwrap();
+    {
+        let docs = &fake.lock().unwrap().docs;
+        assert!(docs.keys().any(|k| k.ends_with("/board/board-c1")));
+        assert!(!docs.keys().any(|k| k.contains("/items/")));
+    }
+    assert_eq!(cloud.sync(&s, &key, &[]).await.unwrap(), vec![record]);
 }

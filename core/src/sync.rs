@@ -3,7 +3,7 @@
 
 use crate::{
     backup::{derive_key, SavedCookie, MIN_PASSPHRASE},
-    model::{Prompt, Skill},
+    model::{Card, Prompt, Skill},
     random,
 };
 use aes_gcm::{
@@ -23,6 +23,7 @@ pub enum Item {
     Skill(Skill),
     Prompt(Prompt),
     Group { name: String, members: Vec<String> },
+    Card(Card),
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

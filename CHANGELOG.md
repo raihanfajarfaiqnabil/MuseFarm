@@ -4,6 +4,16 @@ Semua perubahan penting Muse Workspace dicatat di sini. Susunannya mengikuti [Ke
 
 ## Belum dirilis
 
+## Android 0.8.0 - 2026-12-31
+
+- Menu Beranda: ringkasan, antrean ACC, stok konten, kalender jadwal, dan kantor akun.
+- Stok bisa diambil dari balasan Muse, dan ikut tersinkron antar-device.
+
+## [0.8.0] - 2026-12-31
+
+- Menu Beranda yang sama dengan Android, dengan tombol "Masukkan ke antrean ACC" di balasan Muse (Mode teks).
+- Halaman tetap terbaca di browser lama yang dipakai lewat Tailscale.
+
 ## Android 0.7.10 - 2026-12-29
 
 - Pindai & bagikan lewat QR punya bagian sendiri, terpisah dari masuk dan daftar.

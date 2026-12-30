@@ -38,6 +38,7 @@
         <h1>Muse<span>Farm</span></h1>
       </div>
       <nav aria-label="Menu utama">
+        <button data-tab="beranda" data-icon="home">Beranda</button>
         <button data-tab="akun" data-icon="accounts">Akun</button>
         <button data-tab="chat" data-icon="chat">Chat</button>
         <button data-tab="grup" data-icon="group">Grup</button>
@@ -176,6 +177,10 @@
         <button class="primary" id="group-send" data-icon="send" aria-label="Kirim" title="Kirim"></button>
         <button type="button" id="group-stop">Hentikan</button>
       </form>
+    </section>
+
+    <section class="page" data-view="beranda" aria-label="Beranda">
+      <div id="board"></div>
     </section>
 
     <section class="page" data-view="skills" aria-label="Skills">

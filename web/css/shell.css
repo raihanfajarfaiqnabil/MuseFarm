@@ -32,7 +32,7 @@ nav button:focus-visible, .tools button:focus-visible { outline-color: var(--cal
 body:not([data-tab=chat]) #fold { display: none; }
 #task-count { position: absolute; right: 14px; top: 5px; background: var(--call); color: var(--on-call); font-size: .72rem; line-height: 1.4; font-weight: 800; border-radius: 12px; padding: 1px 6px; }
 [data-view] { display: none; grid-area: 1 / 2 / -1 / -1; min-height: 0; min-width: 0; overflow-y: auto; border-radius: 22px; background: var(--page); }
-[data-tab=skills] [data-view=skills], [data-tab=pengaturan] [data-view=pengaturan], [data-tab=tugas] [data-view=tugas] { display: block; }
+[data-tab=beranda] [data-view=beranda], [data-tab=skills] [data-view=skills], [data-tab=pengaturan] [data-view=pengaturan], [data-tab=tugas] [data-view=tugas] { display: block; }
 [data-tab=chat] [data-view=chat], [data-tab=grup] [data-view=grup] { display: grid; }
 #team-resize { display: none; }
 @media (min-width: 860px) {

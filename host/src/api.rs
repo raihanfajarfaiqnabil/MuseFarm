@@ -23,7 +23,7 @@ use muse_core::{
     auth::{self, Pairing},
     backup::{self, Backup, BackupError, SavedCookie},
     model::{
-        Account, Agent, AgentKind, Data, Device, Group, GroupMode, Network, NetworkKind, Prompt, Skill,
+        Account, Agent, AgentKind, Card, Data, Device, Group, GroupMode, Network, NetworkKind, Prompt, Skill,
         TaskList, Trashed,
     },
     new_id, quota, skills,
@@ -427,6 +427,8 @@ pub fn router<E: Engine>(app: Arc<App<E>>) -> Router {
         .route("/accounts/{id}/fill", post(fill_chat))
         .route("/accounts/{id}/export", post(export_chat))
         .route("/accounts/{id}/tasks", post(read_tasks))
+        .route("/board", get(read_board))
+        .route("/board/{id}", put(save_card).delete(remove_card))
         .route("/prompts", post(add_prompt))
         .route("/agents", post(add_agent))
         .route("/agents/{id}", put(edit_agent).delete(remove_agent))
@@ -1205,6 +1207,43 @@ impl PromptBody {
     fn into_prompt(self, id: String) -> Outcome<Prompt> {
         Ok(Prompt { id, name: required(&self.name, 40)?, text: required(&self.text, usize::MAX)? })
     }
+}
+
+/// Cukup untuk bertahun-tahun pemakaian tanpa membuat data membengkak.
+const BOARD_LIMIT: usize = 500;
+
+async fn read_board<E: Engine>(State(app): Shared<E>) -> Json<Value> {
+    Json(json!({ "cards": app.data.lock().unwrap().board }))
+}
+
+async fn save_card<E: Engine>(
+    State(app): Shared<E>,
+    Path(id): Path<String>,
+    Json(mut card): Json<Card>,
+) -> Outcome {
+    card.id = id;
+    if !card.valid() {
+        return Err(Failure::new(StatusCode::BAD_REQUEST, "isian_tidak_sah"));
+    }
+    app.update(|d| {
+        match d.board.iter_mut().find(|c| c.id == card.id) {
+            Some(old) => *old = card,
+            None if d.board.len() >= BOARD_LIMIT => {
+                return Err(Failure::new(StatusCode::BAD_REQUEST, "stok_penuh"));
+            }
+            None => d.board.push(card),
+        }
+        Ok(())
+    })?;
+    done()
+}
+
+async fn remove_card<E: Engine>(State(app): Shared<E>, Path(id): Path<String>) -> Outcome {
+    app.update(|d| {
+        d.board.retain(|c| c.id != id);
+        Ok(())
+    })?;
+    done()
 }
 
 async fn add_prompt<E: Engine>(State(app): Shared<E>, Json(body): Json<PromptBody>) -> Outcome<Json<Prompt>> {

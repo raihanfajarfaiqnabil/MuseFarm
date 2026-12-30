@@ -15,6 +15,7 @@ async function load() {
   select(current);
   showBoardTeam();
   refreshSync().catch(() => {});
+  if (document.body.dataset.tab === 'beranda') openBoard().refresh();
   refreshUnread();
   checkUpdate();
 }
@@ -37,7 +38,7 @@ async function start() {
   // Kode sekali pakai tidak boleh tertinggal di riwayat browser.
   if (location.hash) history.replaceState(null, '', '/');
   const tab = hash.get('tab');
-  go(['akun', 'chat', 'grup', 'tugas', 'skills', 'pengaturan'].includes(tab) ? tab : 'akun');
+  go(['beranda', 'akun', 'chat', 'grup', 'tugas', 'skills', 'pengaturan'].includes(tab) ? tab : 'akun');
   try {
     try {
       await load();

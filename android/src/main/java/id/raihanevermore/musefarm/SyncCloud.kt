@@ -138,8 +138,9 @@ class Cloud(private val http: Http = realHttp) {
         return CloudSession(json.getString("user_id"), json.getString("id_token"), json.getString("refresh_token"))
     }
 
+    // Stok konten punya koleksi sendiri supaya versi lama tidak ikut membacanya.
     private fun name(s: CloudSession, item: String? = null) =
-        "$database/users/${s.uid}" + (item?.let { "/items/$it" } ?: "")
+        "$database/users/${s.uid}" + (item?.let { "/${if (it.startsWith("board-")) "board" else "items"}/$it" } ?: "")
 
     private fun bytes(doc: JSONObject, field: String): ByteArray =
         Base64.getDecoder().decode(doc.getJSONObject("fields").getJSONObject(field).getString("bytesValue"))
@@ -166,12 +167,12 @@ class Cloud(private val http: Http = realHttp) {
     }
 
     /** Semua record beserta `updateTime` dokumennya. */
-    private fun list(s: CloudSession, key: SyncKey): List<Pair<SyncRecord, String>> {
+    private fun list(s: CloudSession, key: SyncKey, collection: String): List<Pair<SyncRecord, String>> {
         val out = mutableListOf<Pair<SyncRecord, String>>()
         var page = ""
         while (true) {
             val next = if (page.isEmpty()) "" else "&pageToken=" + URLEncoder.encode(page, "UTF-8")
-            val body = call("GET", documents + name(s) + "/items?pageSize=300$next", token = s.idToken) ?: return out
+            val body = call("GET", documents + name(s) + "/$collection?pageSize=300$next", token = s.idToken) ?: return out
             val found = body.optJSONArray("documents") ?: JSONArray()
             for (i in 0 until found.length()) {
                 val doc = found.getJSONObject(i)
@@ -192,7 +193,7 @@ class Cloud(private val http: Http = realHttp) {
     }
 
     private fun trySync(s: CloudSession, key: SyncKey, local: List<SyncRecord>): List<SyncRecord> {
-        val remote = list(s, key)
+        val remote = list(s, key, "items") + list(s, key, "board")
         val times = remote.associate { it.first.id to it.second }
         val merged = mergeRecords(local, remote.map { it.first })
         for (batch in merged.push.chunked(400)) {

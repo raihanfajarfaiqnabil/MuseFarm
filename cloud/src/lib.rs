@@ -16,6 +16,14 @@ use std::collections::BTreeMap;
 pub const PROJECT: &str = "musefarmapp";
 pub const API_KEY: &str = "AIzaSyBMZGEm9CPmtCiHfBmSd5XSC5AxEA4azpU";
 
+/// Stok konten disimpan di koleksi sendiri, sehingga versi lama yang belum
+/// mengenalnya tidak ikut membacanya. ID record-nya diawali `board-`.
+const COLLECTIONS: [&str; 2] = ["items", "board"];
+
+fn collection(id: &str) -> &'static str {
+    COLLECTIONS[usize::from(id.starts_with("board-"))]
+}
+
 /// Batas Firestore 500 tulisan per commit; satu dipakai dokumen induk.
 const BATCH: usize = 400;
 
@@ -113,14 +121,28 @@ impl Cloud {
 
     /// Semua record beserta `updateTime` dokumennya.
     async fn list(&self, s: &Session, key: &Key) -> Result<Vec<(Record, String)>, CloudError> {
-        let url = format!("{}/v1/{}/items", self.store, name(s, None));
-        let (mut out, mut page) = (Vec::new(), String::new());
+        let mut out = Vec::new();
+        for kind in COLLECTIONS {
+            self.list_into(s, key, kind, &mut out).await?;
+        }
+        Ok(out)
+    }
+
+    async fn list_into(
+        &self,
+        s: &Session,
+        key: &Key,
+        kind: &str,
+        out: &mut Vec<(Record, String)>,
+    ) -> Result<(), CloudError> {
+        let url = format!("{}/v1/{}/{kind}", self.store, name(s, None));
+        let mut page = String::new();
         loop {
             let mut request = self.http.get(&url).bearer_auth(&s.id_token).query(&[("pageSize", "300")]);
             if !page.is_empty() {
                 request = request.query(&[("pageToken", &page)]);
             }
-            let Some(response) = send(request).await? else { return Ok(out) };
+            let Some(response) = send(request).await? else { return Ok(()) };
             let body: Value = response.json().await?;
             for doc in body["documents"].as_array().into_iter().flatten() {
                 let id =
@@ -130,7 +152,7 @@ impl Cloud {
             }
             match body["nextPageToken"].as_str() {
                 Some(next) if !next.is_empty() => page = next.into(),
-                _ => return Ok(out),
+                _ => return Ok(()),
             }
         }
     }
@@ -189,7 +211,7 @@ impl Cloud {
 fn name(s: &Session, item: Option<&str>) -> String {
     let user = format!("projects/{PROJECT}/databases/(default)/documents/users/{}", s.uid);
     match item {
-        Some(id) => format!("{user}/items/{id}"),
+        Some(id) => format!("{user}/{}/{id}", collection(id)),
         None => user,
     }
 }

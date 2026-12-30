@@ -15,7 +15,7 @@ nav button[aria-current], nav button[aria-current]:enabled:hover, nav button[ari
 .stats[hidden], .invite[hidden] { display: none; }
 @media (max-width: 859px) {
   nav { margin: 0 10px calc(8px + env(safe-area-inset-bottom)); padding: 4px; border-radius: 32px; background: #17171c; }
-  nav::before { top: 4px; right: auto; border-radius: 28px; background: #2f8cff; }
+  nav::before { top: 4px; left: 0; right: auto; border-radius: 28px; background: #2f8cff; }
   nav button, .tools button { align-self: auto; width: auto; }
 }
 #tips { display: grid; gap: 8px; }

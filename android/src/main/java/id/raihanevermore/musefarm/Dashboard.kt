@@ -132,7 +132,9 @@ fun ColumnScope.Dashboard(ids: List<String>, prefs: SharedPreferences, multi: Bo
         alpha = enter.value
         translationY = (1f - enter.value) * 14.dp.toPx()
     }) {
-    if (tab == 2) {
+    if (tab == 6) {
+        BoardScreen(prefs, Modifier.weight(1f).fillMaxWidth())
+    } else if (tab == 2) {
         Groups(prefs, connected, groupId, openGroup)
     } else if (tab == 3) {
         Skills(prefs)
@@ -330,14 +332,18 @@ fun ColumnScope.Dashboard(ids: List<String>, prefs: SharedPreferences, multi: Bo
     }
     }
     // Menu melayang berbentuk pil.
+    // Beranda (tab 6) tampil paling kiri tanpa menggeser nomor tab lain.
+    val order = listOf(6, 0, 1, 2, 3, 4, 5)
     BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp)
         .background(shellCard, RoundedCornerShape(32.dp)).padding(4.dp)) {
         val slot = maxWidth / tabIcons.size
-        val at by animateDpAsState(slot * tab, spring(.72f, Spring.StiffnessMediumLow), label = "Tab")
+        val at by animateDpAsState(slot * order.indexOf(tab), spring(.72f, Spring.StiffnessMediumLow), label = "Tab")
         // Penanda meluncur ke tab yang dibuka.
         Box(Modifier.offset { IntOffset(at.roundToPx(), 0) }.width(slot).height(56.dp).background(brand, RoundedCornerShape(28.dp)))
         Row {
-            listOf("Akun", "Chat", "Grup", "Skills", "Tugas", "Setelan").forEachIndexed { i, title ->
+            val titles = listOf("Akun", "Chat", "Grup", "Skills", "Tugas", "Setelan", "Beranda")
+            order.forEach { i ->
+                val title = titles[i]
                 val ink = if (i == tab) Color.White else shellInk
                 Column(Modifier.weight(1f).height(56.dp).clip(RoundedCornerShape(28.dp)).clickable(enabled = i != 1 || chatTarget != null) {
                     if (i == 1 && chatTarget != null) {

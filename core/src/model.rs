@@ -97,6 +97,37 @@ pub struct Data {
     pub auto_approve: bool,
     /// Akun yang dihapus, masih bisa dipulihkan selama `TRASH_MS`.
     pub trash: Vec<Trashed>,
+    /// Stok konten beserta status ACC dan jadwalnya.
+    pub board: Vec<Card>,
+}
+
+/// Satu konten di antrean.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Card {
+    pub id: String,
+    pub title: String,
+    /// ID akun; kosong berarti tanpa akun.
+    pub account: String,
+    /// Waktu setempat "2027-01-02T19:30"; kosong berarti belum dijadwalkan.
+    pub at: String,
+    pub status: String,
+    pub note: String,
+}
+
+impl Card {
+    pub fn valid(&self) -> bool {
+        let id_ok = !self.id.is_empty()
+            && self.id.len() <= 40
+            && self.id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-');
+        id_ok
+            && !self.title.trim().is_empty()
+            && self.title.chars().count() <= 200
+            && self.note.chars().count() <= 2000
+            && self.account.len() <= 64
+            && self.at.len() <= 16
+            && ["menunggu", "disetujui", "ditolak", "tayang"].contains(&self.status.as_str())
+    }
 }
 
 pub const TRASH_MS: i64 = 30 * 24 * 60 * 60 * 1000;

@@ -76,7 +76,8 @@ function renderChat(chat) {
   const atEnd = !shown || box.scrollHeight - box.scrollTop - box.clientHeight < 80;
   const fresh = (m) => shown && !shownIds.has(m.id);
   const nodes = (chat.messages.length
-    ? chat.messages.map((m) => h('div', { className: `msg ${m.role === 'user' ? 'user' : ''}${fresh(m) ? ' new' : ''}`, textContent: m.text }))
+    ? chat.messages.map((m) => h('div', { className: `msg ${m.role === 'user' ? 'user' : ''}${fresh(m) ? ' new' : ''}`, textContent: m.text },
+      m.role === 'user' ? null : stockButton(m.text)))
     : [emptyChat()]);
   shownIds = new Set(chat.messages.map((m) => m.id));
   shown = key;
