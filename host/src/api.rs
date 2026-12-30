@@ -1226,12 +1226,12 @@ async fn save_card<E: Engine>(
         return Err(Failure::new(StatusCode::BAD_REQUEST, "isian_tidak_sah"));
     }
     app.update(|d| {
-        match d.board.iter_mut().find(|c| c.id == card.id) {
-            Some(old) => *old = card,
-            None if d.board.len() >= BOARD_LIMIT => {
-                return Err(Failure::new(StatusCode::BAD_REQUEST, "stok_penuh"));
-            }
-            None => d.board.push(card),
+        if let Some(at) = d.board.iter().position(|c| c.id == card.id) {
+            d.board[at] = card;
+        } else if d.board.len() < BOARD_LIMIT {
+            d.board.push(card);
+        } else {
+            return Err(Failure::new(StatusCode::BAD_REQUEST, "stok_penuh"));
         }
         Ok(())
     })?;

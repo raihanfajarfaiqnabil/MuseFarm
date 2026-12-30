@@ -56,7 +56,7 @@ class PolicyTest {
     }
 
     @Test fun ikonTabTerbaca() {
-        assertEquals(6, tabIcons.size)
+        assertEquals(7, tabIcons.size)
         assertTrue(tabIcons.all { (it.root[0] as androidx.compose.ui.graphics.vector.VectorPath).pathData.size > 4 })
     }
 
