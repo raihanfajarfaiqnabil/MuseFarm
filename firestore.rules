@@ -17,6 +17,13 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
+    // Pengumuman dibaca siapa saja, ditulis admin.
+    match /announcements/{id} {
+      allow get: if true;
+      allow create, update: if admin() && request.resource.data.text is string
+        && request.resource.data.text.size() <= 1000;
+    }
+
     // Katalog boleh dilihat siapa saja, isinya tidak.
     match /products/{id} {
       allow read: if true;

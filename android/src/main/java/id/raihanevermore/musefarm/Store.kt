@@ -23,7 +23,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
 
-internal const val STORE_HOST = "musefarmapp.web.app"
+internal const val STORE_HOST = "musefarm.vercel.app"
 
 /** Toko tampil dari web supaya isinya bisa berubah tanpa memperbarui aplikasi. */
 @SuppressLint("SetJavaScriptEnabled")
@@ -74,7 +74,7 @@ internal fun Store(modifier: Modifier = Modifier) {
                     }
                 }
             }
-            loadUrl("https://$STORE_HOST/")
+            loadUrl("https://$STORE_HOST/shop/")
         }
     }, modifier.fillMaxSize(), onRelease = { it.destroy() })
 }

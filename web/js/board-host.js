@@ -45,3 +45,34 @@ function stockButton(text) {
   });
 }
 setInterval(() => { if (document.body.dataset.tab === 'beranda' && !document.hidden) board?.refresh(); }, 5000);
+
+// --- Pengumuman admin ---
+async function checkAnnouncement() {
+  try {
+    const response = await fetch('https://firestore.googleapis.com/v1/projects/musefarmapp/databases/(default)/documents/announcements/current', { signal: AbortSignal.timeout(6000) });
+    if (!response.ok) return;
+    const { fields, updateTime } = await response.json();
+    const text = fields.text?.stringValue ?? '';
+    $('announce-text').textContent = text;
+    $('announce').hidden = !fields.active?.booleanValue || !text || localStorage.getItem('pengumuman') === updateTime;
+    $('announce-close').onclick = () => {
+      $('announce').hidden = true;
+      localStorage.setItem('pengumuman', updateTime);
+    };
+  } catch {}
+}
+checkAnnouncement();
+setInterval(checkAnnouncement, 10 * 60 * 1000);
+
+// --- Layar penuh ---
+// Browser hanya mengizinkannya setelah ada klik, jadi dinyalakan pada klik pertama.
+const goFull = () => document.documentElement.requestFullscreen?.().catch(() => {});
+$('fullscreen').onclick = () => {
+  localStorage.setItem('penuh', document.fullscreenElement ? '0' : '1');
+  if (document.fullscreenElement) document.exitFullscreen();
+  else goFull();
+};
+addEventListener('click', (event) => {
+  if (localStorage.getItem('penuh') === '0' || document.fullscreenElement || event.target.closest('#fullscreen')) return;
+  if (matchMedia('(pointer: fine)').matches) goFull();
+}, { capture: true, once: true });

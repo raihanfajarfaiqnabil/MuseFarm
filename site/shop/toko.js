@@ -11,9 +11,12 @@ let stopOwned = () => {};
 const note = (text) => { $('note').textContent = text; };
 
 function render() {
+  const term = $('search').value.trim().toLowerCase();
+  const shown = products.filter((p) => `${p.title} ${p.summary || ''}`.toLowerCase().includes(term));
   $('login').textContent = auth.currentUser ? 'Keluar' : 'Masuk';
   $('login').hidden = oldApp;
-  $('list').replaceChildren(...(products.length ? products.map(card) : [el('p', { className: 'soft', textContent: 'Belum ada produk.' })]));
+  $('list').replaceChildren(...(shown.length ? shown.map(card)
+    : [el('p', { className: 'soft', textContent: products.length ? 'Tidak ada yang cocok.' : 'Belum ada produk.' })]));
 }
 
 function card(p) {
@@ -68,7 +71,7 @@ async function open(p, box, button) {
 }
 
 async function buy(p) {
-  if (oldApp) { location.href = `/?browser=1&beli=${encodeURIComponent(p.id)}`; return; }
+  if (oldApp) { location.href = `${location.pathname}?browser=1&beli=${encodeURIComponent(p.id)}`; return; }
   if (!auth.currentUser) await signIn();
   const { uid, email } = auth.currentUser;
   const key = `pesanan-${uid}-${p.id}`;
@@ -124,6 +127,12 @@ function fail(e) {
   if (e.code !== 'auth/popup-closed-by-user') note(e.message || 'Gagal. Coba lagi.');
 }
 
+$('search').oninput = render;
+onSnapshot(doc(db, 'announcements', 'current'), (snap) => {
+  const news = snap.data();
+  $('announce').textContent = news?.text ?? '';
+  $('announce').hidden = !(news?.active && news.text);
+}, () => {});
 $('login').onclick = () => (auth.currentUser ? signOut(auth) : signIn()).catch(fail);
 $('detail-close').onclick = () => $('detail').close();
 $('save-qris').onclick = () => {

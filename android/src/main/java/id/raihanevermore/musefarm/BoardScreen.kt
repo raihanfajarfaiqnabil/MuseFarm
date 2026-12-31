@@ -51,7 +51,7 @@ private fun answer(context: Context, prefs: SharedPreferences, message: String):
         "copy" -> (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager)
             .setPrimaryClip(ClipData.newPlainText("MuseFarm", request.getString("text")))
     }
-    val accounts = prefs.getStringSet("ids", emptySet()).orEmpty().map { prefs.account(it) }.sortedBy { it.name }.map {
+    val accounts = prefs.getStringSet("ids", emptySet()).orEmpty().map { prefs.account(it) }.sortedWith(compareBy(nameOrder) { it.name }).map {
         JSONObject().put("id", it.id).put("name", it.name).put("login", it.login).put("percent", it.percent ?: JSONObject.NULL)
     }
     JSONObject().put("cards", JSONArray(prefs.cards())).put("accounts", JSONArray(accounts)).toString()

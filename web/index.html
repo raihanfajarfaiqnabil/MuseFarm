@@ -51,6 +51,7 @@
         <button class="bare desktop" id="open-search" data-icon="search" title="Cari cepat (Ctrl+K)" aria-label="Cari cepat"></button>
         <button class="bare" id="open-help" title="Pusat bantuan" aria-label="Pusat bantuan">?</button>
         <button class="bare" id="change-theme" aria-label="Ganti tema"></button>
+        <button class="bare desktop" id="fullscreen" data-icon="full" title="Layar penuh" aria-label="Layar penuh"></button>
       </div>
     </div>
     <aside class="tank" id="account-panel" data-view="akun" aria-label="Akun">
@@ -186,7 +187,7 @@
     <section class="page" data-view="skills" aria-label="Skills">
       <header>
         <h2>Skills</h2>
-        <a class="button" href="https://musefarmapp.web.app/" target="_blank" rel="noopener noreferrer">Premium</a>
+        <a class="button" href="https://musefarm.vercel.app/shop/" target="_blank" rel="noopener noreferrer">Premium</a>
         <button id="scan-skills">Pindai folder</button>
         <button id="import-skill">Impor .md / .txt</button>
         <button class="primary" id="add-skill" data-icon="plus">Buat skill</button>
@@ -328,5 +329,6 @@
       <a class="button primary" id="update-get" target="_blank" rel="noopener noreferrer">Perbarui</a>
     </div>
   </dialog>
+  <aside id="announce" hidden role="status"><p id="announce-text"></p><button id="announce-close">Tutup</button></aside>
 </body>
 </html>

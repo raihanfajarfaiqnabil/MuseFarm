@@ -47,4 +47,8 @@ const owner = (verified) => env.authenticatedContext('own' + verified,
 await ok(setDoc(doc(owner(true), 'admins/owntrue'), {}));
 await no(setDoc(doc(owner(false), 'admins/ownfalse'), {}));
 await no(setDoc(doc(a, 'admins/ani'), {}));
+await ok(setDoc(doc(boss, 'announcements/current'), { text: 'halo', active: true }));
+await ok(getDoc(doc(anon, 'announcements/current')));
+await no(setDoc(doc(a, 'announcements/current'), { text: 'x', active: true }));
+await no(setDoc(doc(boss, 'announcements/current'), { text: 'x'.repeat(1001) }));
 console.log('ATURAN LOLOS'); await env.cleanup(); process.exit(0);

@@ -20,3 +20,14 @@ fetch('https://api.github.com/repos/raihanfajarfaiqnabil/MuseFarm/releases')
     }
   })
   .catch(() => {});
+
+// Pengumuman dari admin.
+fetch('https://firestore.googleapis.com/v1/projects/musefarmapp/databases/(default)/documents/announcements/current')
+  .then(r => (r.ok ? r.json() : Promise.reject()))
+  .then(({ fields }) => {
+    if (!fields.active?.booleanValue || !fields.text?.stringValue) return;
+    const box = document.getElementById('announce');
+    box.textContent = fields.text.stringValue;
+    box.hidden = false;
+  })
+  .catch(() => {});

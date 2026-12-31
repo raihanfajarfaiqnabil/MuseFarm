@@ -5,6 +5,15 @@ let shownIds = new Set();
 let pollTimer;
 let pollRun = 0;
 
+// Status "belum login" bisa sudah basi, jadi dicek sekali saat akunnya dibuka.
+const rechecked = new Set();
+function recheck(id) {
+  const a = state.accounts.find((x) => x.id === id);
+  if (!a || a.logged_in || rechecked.has(id)) return;
+  rechecked.add(id);
+  refresh(id).catch(() => {});
+}
+
 function select(id, connect = true) {
   closeGroupViews();
   if (current) drafts[current] = $('text').value;
@@ -18,6 +27,7 @@ function select(id, connect = true) {
   $('chat-status').textContent = '';
   renderAccounts();
   renderChatHead();
+  recheck(id);
   if (connect) pollSoon();
   else {
     clearTimeout(pollTimer);
@@ -34,7 +44,7 @@ function renderChatHead() {
   document.querySelector('[data-view="chat"]').classList.toggle('no-account', !a);
   $('chat-avatar').replaceChildren(...(a ? [avatar(a)] : []));
   $('chat-name').textContent = a?.alias ?? 'Chat';
-  $('chat-sub').textContent = a ? [a.logged_in ? networkName(a) : 'Perlu login',
+  $('chat-sub').textContent = a ? [a.logged_in ? networkName(a) : a.logged_in === false ? 'Perlu login' : 'Belum dicek',
     f && ('Sisa ' + (f.extra ? 'tambahan ' : 'kuota ') + f.left + '%')].filter(Boolean).join(' · ') : '';
   $('prompts').hidden = !a || !state.prompts.length;
   for (const id of ['network-activity', 'export', 'with-skill', 'main-chat', 'new-chat', 'continue', 'text', 'send', 'skill']) $(id).disabled = !a;

@@ -3,5 +3,10 @@
   "framework": null,
   "installCommand": "",
   "buildCommand": "",
-  "outputDirectory": "site"
+  "outputDirectory": "site",
+  "trailingSlash": true,
+  "redirects": [
+    { "source": "/admin/", "destination": "/shop/admin.html", "permanent": false },
+    { "source": "/shop/admin/", "destination": "/shop/admin.html", "permanent": false }
+  ]
 }

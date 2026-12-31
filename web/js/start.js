@@ -2,6 +2,8 @@
 
 async function load() {
   state = await api('GET', '/state');
+  // AKUN 2 sebelum AKUN 10.
+  state.accounts.sort((a, b) => a.alias.localeCompare(b.alias, 'id', { numeric: true }));
   if (!account()) current = state.accounts[0]?.id ?? null;
   screen('siap');
   renderSkills();
@@ -22,7 +24,7 @@ async function load() {
 
 const refreshStale = guard(async () => {
   if (document.visibilityState !== 'visible' || document.body.dataset.screen !== 'siap' || busy.size) return;
-  await refreshMany(state.accounts.filter((a) => a.logged_in && Date.now() - (a.quota?.updated_at_ms ?? 0) > STALE_MS));
+  await refreshMany(state.accounts.filter((a) => a.logged_in !== false && Date.now() - (a.quota?.updated_at_ms ?? 0) > STALE_MS));
 });
 
 function deviceName() {

@@ -131,7 +131,7 @@ class MainActivity : ComponentActivity() {
                     else if (!welcomed) Surface(Modifier.fillMaxSize(), color = colors.background) {
                         Welcome { prefs.edit().putBoolean("welcomed", true).apply(); welcomed = true }
                     }
-                    else Column(Modifier.safeDrawingPadding().imePadding()) { UpdatePrompt(resumed); Workspace(prefs, night, resumed, openTarget, { openTarget = null }) {
+                    else Column(Modifier.safeDrawingPadding().imePadding()) { UpdatePrompt(resumed); Announcement(); Workspace(prefs, night, resumed, openTarget, { openTarget = null }) {
                         chooseTheme(prefs, !night)
                     } }
                 }
@@ -169,7 +169,7 @@ private fun ColumnScope.Workspace(prefs: SharedPreferences, dark: Boolean, resum
     val multi = remember { profilesAvailable() }
     var active by rememberSaveable { mutableStateOf<String?>(null) }
     var revision by remember { mutableIntStateOf(0) }
-    val ids = remember(active, revision, Sync.applied) { prefs.getStringSet("ids", emptySet()).orEmpty().sortedBy { prefs.getString(it, "") } }
+    val ids = remember(active, revision, Sync.applied) { prefs.getStringSet("ids", emptySet()).orEmpty().sortedWith(compareBy(nameOrder) { prefs.getString(it, "").orEmpty() }) }
     var adding by rememberSaveable { mutableStateOf(false) }
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var groupId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -367,7 +367,7 @@ private fun ColumnScope.Room(id: String, prefs: SharedPreferences, chat: Account
     var choosing by remember { mutableStateOf(false) }
     val accounts = remember {
         prefs.getStringSet("ids", emptySet()).orEmpty().filter { it == "default" || profilesAvailable() }
-            .map { prefs.account(it) }.sortedBy { it.name.lowercase() }.sortedByDescending { it.pinned }
+            .map { prefs.account(it) }.sortedWith(compareBy(nameOrder) { it.name }).sortedByDescending { it.pinned }
     }
     if (choosing) AlertDialog({ choosing = false }, title = { Text("Pilih akun chat") },
         text = {

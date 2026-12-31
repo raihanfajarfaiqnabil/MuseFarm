@@ -55,6 +55,11 @@ class PolicyTest {
         assertTrue(runCatching { parsePromptMarkdown("Isi", "dokumen.pdf") }.isFailure)
     }
 
+    @Test fun namaAkunUrutMenurutAngka() {
+        val names = listOf("AKUN 10", "AKUN 2", "Akun 32", "AKUN 1")
+        assertEquals(listOf("AKUN 1", "AKUN 2", "AKUN 10", "Akun 32"), names.sortedWith(nameOrder))
+    }
+
     @Test fun ikonTabTerbaca() {
         assertEquals(7, tabIcons.size)
         assertTrue(tabIcons.all { (it.root[0] as androidx.compose.ui.graphics.vector.VectorPath).pathData.size > 4 })

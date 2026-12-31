@@ -4,6 +4,18 @@ Semua perubahan penting Muse Workspace dicatat di sini. Susunannya mengikuti [Ke
 
 ## Belum dirilis
 
+## Android 0.9.0 - 2026-12-31
+
+- Toko pindah ke musefarm.vercel.app/shop, dengan pencarian produk.
+- Pengumuman dari admin.
+- Akun diurutkan menurut angka (1, 2, 3 … 32).
+
+## [0.9.0] - 2026-12-31
+
+- Layar penuh di laptop, dengan tombol untuk mematikannya.
+- Pengumuman dari admin, urutan akun menurut angka.
+- Akun hasil sinkron yang belum dicek tidak lagi ditulis "Perlu login".
+
 ## Android 0.8.0 - 2026-12-31
 
 - Menu Beranda: ringkasan, antrean ACC, stok konten, kalender jadwal, dan kantor akun.

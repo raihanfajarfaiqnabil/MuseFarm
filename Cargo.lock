@@ -2386,7 +2386,7 @@ dependencies = [
 
 [[package]]
 name = "muse-cloud"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "aes-gcm",
  "axum",
@@ -2405,7 +2405,7 @@ dependencies = [
 
 [[package]]
 name = "muse-core"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "aes-gcm",
  "argon2",
@@ -2420,7 +2420,7 @@ dependencies = [
 
 [[package]]
 name = "musefarm"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "axum",
  "base64 0.22.1",

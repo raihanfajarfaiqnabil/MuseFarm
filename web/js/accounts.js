@@ -77,7 +77,7 @@ function accountRow(a) {
   const f = fuel(q);
   const pending = busy.has(a.id) || waitingLogin.has(a.id);
   const status = busy.has(a.id) ? 'Memperbarui…' : waitingLogin.has(a.id) ? 'Menunggu login…'
-    : !a.logged_in ? 'Perlu login' : '';
+    : a.logged_in === false ? 'Perlu login' : !a.logged_in ? 'Belum dicek' : '';
   const level = !f ? '' : f.left <= 0 ? 'empty' : f.left <= 20 ? 'low' : 'full';
   const count = unreadAccounts[a.id]?.count;
   const portrait = h('span', { className: 'account-face' }, face(a, f), count ? h('span', {
@@ -131,7 +131,7 @@ function station(a, index) {
   const request = seen?.approvals?.[0];
   const [tone, label] = request ? ['ask', 'Menunggu Anda'] : seen?.working ? ['working', 'Sedang menulis']
     : busy.has(a.id) ? ['ready', 'Memperbarui…'] : waitingLogin.has(a.id) ? ['login', 'Menunggu login…']
-    : !a.logged_in ? ['login', 'Perlu login'] : count ? ['unread', `${count} balasan baru`]
+    : a.logged_in === false ? ['login', 'Perlu login'] : !a.logged_in ? ['login', 'Belum dicek'] : count ? ['unread', `${count} balasan baru`]
     : f && f.left <= 0 ? ['rest', 'Kuota habis'] : ['ready', 'Siap'];
   const open = () => { select(a.id, false); go('chat'); };
   const portrait = face(a, f, 'button', { type: 'button', ariaLabel: `Buka Muse ${a.alias}`, onclick: open });
@@ -179,7 +179,7 @@ function renderBoard() {
   const waiting = all.filter((a) => a.logged_in && glance[a.id]?.approvals?.length);
   const working = all.filter((a) => a.logged_in && glance[a.id]?.working);
   const unread = all.filter((a) => unreadAccounts[a.id]?.count);
-  const login = all.filter((a) => !a.logged_in);
+  const login = all.filter((a) => a.logged_in === false);
   $('board-title').textContent = waiting.length ? `${names(waiting)} menunggu Anda` : unread.length ? `${names(unread)} sudah membalas`
     : working.length ? `${names(working)} sedang menulis` : login.length ? `${names(login)} perlu login`
     : all.length ? `${all.length} Muse siap dipakai` : 'Tambahkan Muse pertama Anda';
@@ -227,12 +227,12 @@ function renderAccounts() {
   const list = state.accounts
     .filter((a) => !tagFilter || a.tags.includes(tagFilter))
     .filter((a) => statusFilter === 'all' || (statusFilter === 'unread'
-      ? unreadAccounts[a.id]?.count : Boolean(a.logged_in) === (statusFilter === 'ready')))
+      ? unreadAccounts[a.id]?.count : a.logged_in === (statusFilter === 'ready')))
     .filter((a) => [a.alias, ...a.tags].some((s) => s.toLocaleLowerCase('id').includes(term)))
     .sort((a, b) => {
       const remaining = (item) => item.logged_in ? fuel(item.quota)?.left ?? -1 : -1;
       const order = sortQuota ? remaining(b) - remaining(a) : b.pinned - a.pinned;
-      return order || a.alias.localeCompare(b.alias, 'id');
+      return order || a.alias.localeCompare(b.alias, 'id', { numeric: true });
     });
   $('account-count').textContent = state.accounts.length;
   $('network-label').textContent = state.network.enabled ? networkName() : 'VPN mati';

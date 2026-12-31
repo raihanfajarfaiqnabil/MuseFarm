@@ -83,6 +83,14 @@ $('form').onsubmit = (event) => {
   batch.commit().then(() => { $('form').reset(); note('Tersimpan.'); }, fail);
 };
 $('form').onreset = () => { editing = null; images = []; renderImages(); $('form-title').textContent = 'Tambah produk'; };
+const publish = (active) => setDoc(doc(db, 'announcements', 'current'),
+  { text: $('announce-text').value.trim(), active, at: serverTimestamp() });
+$('announce-form').onsubmit = (event) => {
+  event.preventDefault();
+  if (!$('announce-text').value.trim()) { note('Tulis pengumumannya dulu.'); return; }
+  publish(true).then(() => note('Pengumuman tayang.'), fail);
+};
+$('announce-off').onclick = () => publish(false).then(() => note('Pengumuman disembunyikan.'), fail);
 $('login').onclick = () => (auth.currentUser ? signOut(auth) : signIn()).catch(fail);
 
 onAuthStateChanged(auth, async (user) => {
@@ -105,6 +113,7 @@ onAuthStateChanged(auth, async (user) => {
     }
   } catch (e) { fail(e); return; }
   $('panel').hidden = false;
+  getDoc(doc(db, 'announcements', 'current')).then((snap) => { $('announce-text').value = snap.data()?.text ?? ''; }, fail);
   stops = [
     watch(collection(db, 'orders'), 'orders', (id, o) => item(rupiah(o.amount), o.email,
       button('Setujui', () => approve(id, o), true)), 'Tidak ada pesanan.'),

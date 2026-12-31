@@ -1,6 +1,6 @@
 {
   "hosting": {
-    "public": "toko",
+    "public": "site/shop",
     "headers": [{ "source": "**", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] }]
   },
   "firestore": { "rules": "firestore.rules" },

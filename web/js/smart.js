@@ -4,7 +4,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 function renderTips(all) {
   const tips = [];
-  const login = all.filter((a) => !a.logged_in);
+  const login = all.filter((a) => a.logged_in === false);
   if (login.length) tips.push([`${login.length} akun perlu masuk ulang.`, () => { select(login[0].id); go('chat'); }]);
   const low = all.filter((a) => a.logged_in && (fuel(a.quota)?.left ?? 100) <= 20)
     .sort((a, b) => fuel(a.quota).left - fuel(b.quota).left)[0];
