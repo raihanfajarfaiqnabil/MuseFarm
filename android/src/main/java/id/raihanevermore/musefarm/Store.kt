@@ -39,7 +39,7 @@ internal fun Store(modifier: Modifier = Modifier) {
             webViewClient = object : WebViewClient() {
                 override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                     val url = request.url
-                    // Tautan luar, misalnya WhatsApp, dibuka di aplikasinya.
+                    // Tautan luar, misalnya Instagram, dibuka di aplikasinya.
                     if (url.host == STORE_HOST && url.getQueryParameter("browser") == null) return false
                     if (url.scheme == "https") {
                         try {
