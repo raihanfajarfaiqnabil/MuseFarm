@@ -886,7 +886,7 @@ $('group-composer').onsubmit = guard(async (e) => {
     const attached = chat.files;
     const files = attached.map(({ name, type, data }) => ({ name, type, data }));
     // Pesan langsung tampil; meneruskannya lewat Muse butuh beberapa detik.
-    chat.pending = { text: [text.trim(), ...files.map((f) => '📎 ' + f.name)].filter(Boolean).join('\n'), since: Date.now() - 5000 };
+    chat.pending = { text: [text.trim(), ...files.map((f) => 'Lampiran: ' + f.name)].filter(Boolean).join('\n'), since: Date.now() - 5000 };
     chat.files = [];
     $('group-text').value = '';
     renderPeerFiles();
